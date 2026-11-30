@@ -3,7 +3,14 @@ import { Link, useParams } from "react-router-dom";
 
 import Breadcrumb from "../components/other/Breadcrumb";
 
-import { getSeries, assetUrl, assetFallback } from "../api/tcgdex";
+import {
+  getSeries,
+  assetUrl,
+  assetFallback,
+  setLogoCandidates,
+  imageFallback,
+  assetCandidates,
+} from "../api/tcgdex";
 
 export default function Series() {
   const { id } = useParams();
@@ -71,24 +78,27 @@ export default function Series() {
             {sets.map((set) => (
               <li key={set.id}>
                 <Link to={`/set/${set.id}`} className="set-tile">
-                  {set.logo ? (
-                    <img
-                      className="set-tile__logo"
-                      src={assetUrl(set.logo)}
-                      onError={assetFallback(set.logo)}
-                      alt=""
-                      loading="lazy"
-                      decoding="async"
-                    />
-                  ) : (
-                    <span className="set-tile__logo" aria-hidden="true" />
-                  )}
+                  {(() => {
+                    const candidates = setLogoCandidates(set, series.id);
+                    return candidates.length > 0 ? (
+                      <img
+                        className="set-tile__logo"
+                        src={candidates[0]}
+                        onError={imageFallback(candidates)}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    ) : (
+                      <span className="set-tile__logo" aria-hidden="true" />
+                    );
+                  })()}
                   <span className="set-tile__row">
                     {set.symbol && (
                       <img
                         className="set-tile__symbol"
-                        src={assetUrl(set.symbol)}
-                        onError={assetFallback(set.symbol)}
+                        src={assetCandidates(set.symbol)[0]}
+                        onError={imageFallback(assetCandidates(set.symbol))}
                         alt=""
                         loading="lazy"
                       />

@@ -34,7 +34,6 @@ export default function SeriesGrid() {
 
   return (
     <>
-      <p className="card-search__status">{series.length} eras</p>
       <ul className="era-grid">
         {series.map((entry) => (
           <li key={entry.id}>

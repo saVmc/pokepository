@@ -4,7 +4,37 @@ import { useParams } from "react-router-dom";
 import Breadcrumb from "../components/other/Breadcrumb";
 
 import CardArtGrid from "../components/other/CardArtGrid";
-import { getSet, assetUrl, assetFallback } from "../api/tcgdex";
+import {
+  getSet,
+  assetUrl,
+  assetFallback,
+  setLogoCandidates,
+  imageFallback,
+  assetCandidates,
+} from "../api/tcgdex";
+
+const MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+
+function formatDate(iso) {
+  if (!iso) return null;
+  const [year, month, day] = iso.split("-");
+  const name = MONTHS[Number(month) - 1];
+  if (!year || !name || !day) return iso;
+  return `${Number(day)} ${name} ${year}`;
+}
 
 export default function Set() {
   const { id } = useParams();
@@ -56,23 +86,69 @@ export default function Set() {
       {current.status === "done" && (
         <>
           <div className="set-header">
-            {set.logo && (
-              <img
-                className="set-header__logo"
-                src={assetUrl(set.logo)}
-                onError={assetFallback(set.logo)}
-                alt={set.name}
-              />
-            )}
+            {(() => {
+              const candidates = setLogoCandidates(set);
+              return candidates.length > 0 ? (
+                <img
+                  className="set-header__logo"
+                  src={candidates[0]}
+                  onError={imageFallback(candidates)}
+                  alt={set.name}
+                />
+              ) : null;
+            })()}
             <div>
               <h1 className="card-stats__name">{set.name}</h1>
-              <p className="card-stats__sub">
-                {set.serie?.name}
-                {set.releaseDate ? ` · ${set.releaseDate}` : ""}
-                {set.cardCount
-                  ? ` · ${set.cardCount.official} cards (${set.cardCount.total} with secrets)`
-                  : ""}
-              </p>
+
+              <dl className="set-meta">
+                <div className="set-meta__cell">
+                  <dt className="set-meta__label">Era</dt>
+                  <dd className="set-meta__value">
+                    {set.serie?.logo && (
+                      <img
+                        className="set-meta__era"
+                        src={assetCandidates(set.serie.logo)[0]}
+                        onError={imageFallback(assetCandidates(set.serie.logo))}
+                        alt=""
+                      />
+                    )}
+                    <span>{set.serie?.name ?? "Unknown"}</span>
+                  </dd>
+                </div>
+
+                <div className="set-meta__cell">
+                  <dt className="set-meta__label">Released</dt>
+                  <dd className="set-meta__value">
+                    <svg
+                      className="set-meta__icon"
+                      viewBox="0 0 16 16"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      aria-hidden="true"
+                    >
+                      <rect x="2" y="3.2" width="12" height="11" rx="2" />
+                      <path d="M2 6.6h12M5.4 1.8v2.6M10.6 1.8v2.6" />
+                    </svg>
+                    <span>{formatDate(set.releaseDate) ?? "Unknown"}</span>
+                  </dd>
+                </div>
+
+                <div className="set-meta__cell">
+                  <dt className="set-meta__label">Cards</dt>
+                  <dd className="set-meta__value">
+                    {set.symbol && (
+                      <img
+                        className="set-meta__symbol"
+                        src={assetCandidates(set.symbol)[0]}
+                        onError={imageFallback(assetCandidates(set.symbol))}
+                        alt=""
+                      />
+                    )}
+                    <span>{set.cardCount?.total ?? "?"}</span>
+                  </dd>
+                </div>
+              </dl>
             </div>
           </div>
 
