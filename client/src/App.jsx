@@ -10,6 +10,7 @@ import Set from "./pages/Set";
 import Series from "./pages/Series";
 import Pokemon from "./pages/Pokemon";
 import Collection from "./pages/Collection";
+import Binder from "./pages/Binder";
 
 const DRAW = 1.4;
 const FILL_DELAY = 0.2;
@@ -90,6 +91,7 @@ function App() {
         <Route path="/home" element={<Home />} />
         <Route path="/browse" element={<Browse />} />
         <Route path="/collection" element={<Collection />} />
+        <Route path="/binder/:id" element={<Binder />} />
         <Route path="/card/:id" element={<Card />} />
         <Route path="/set/:id" element={<Set />} />
         <Route path="/series/:id" element={<Series />} />

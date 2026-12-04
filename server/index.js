@@ -219,6 +219,95 @@ app.get("/api/card/:id", (request, response) => {
   );
 });
 
+app.get("/api/binders", (request, response) => {
+  const listSql = `
+    SELECT b.binder_id, b.name, b.colour, b.symbol,
+           COUNT(bc.card_id) AS distinct_cards,
+           COALESCE(SUM(bc.quantity), 0) AS total_cards
+      FROM binders b
+      LEFT JOIN binder_cards bc ON bc.binder_id = b.binder_id
+     GROUP BY b.binder_id
+     ORDER BY b.created_at`;
+
+  const previewSql = `
+    SELECT binder_id, card_id, name, image_stem
+      FROM (
+        SELECT bc.binder_id, c.card_id, c.name, c.image_stem,
+               ROW_NUMBER() OVER (PARTITION BY bc.binder_id
+                                  ORDER BY bc.added_at DESC, c.card_id) AS seat
+          FROM binder_cards bc
+          JOIN cards c ON c.card_id = bc.card_id
+         WHERE c.image_stem IS NOT NULL
+      )
+     WHERE seat <= 6`;
+
+  db.all(listSql, (listError, binders) => {
+    if (listError) {
+      response.status(500).json({ error: listError.message });
+      return;
+    }
+    db.all(previewSql, (previewError, rows) => {
+      if (previewError) {
+        response.status(500).json({ error: previewError.message });
+        return;
+      }
+      const preview = new Map();
+      for (const row of rows) {
+        if (!preview.has(row.binder_id)) preview.set(row.binder_id, []);
+        preview.get(row.binder_id).push({
+          card_id: row.card_id,
+          name: row.name,
+          image_stem: row.image_stem,
+        });
+      }
+      response.json(
+        binders.map((binder) => ({
+          ...binder,
+          preview: preview.get(binder.binder_id) ?? [],
+        })),
+      );
+    });
+  });
+});
+
+app.get("/api/binder/:id", (request, response) => {
+  const id = Number(request.params.id);
+  if (!Number.isInteger(id)) {
+    response.status(400).json({ error: "Bad binder id" });
+    return;
+  }
+
+  db.get(
+    "SELECT binder_id, name, colour, symbol FROM binders WHERE binder_id = ?",
+    [id],
+    (binderError, binder) => {
+      if (binderError) {
+        response.status(500).json({ error: binderError.message });
+        return;
+      }
+      if (!binder) {
+        response.status(404).json({ error: "Binder not found" });
+        return;
+      }
+      db.all(
+        `SELECT c.card_id, c.name, c.local_id, c.rarity, c.image_stem,
+                bc.quantity, bc.condition, bc.added_at,
+                s.set_id, s.name AS set_name, s.symbol AS set_symbol
+           FROM binder_cards bc
+           JOIN cards c ON c.card_id = bc.card_id
+           JOIN sets  s ON s.set_id  = c.set_id
+          WHERE bc.binder_id = ?
+          ORDER BY bc.added_at DESC, c.name`,
+        [id],
+        (cardsError, cards) => {
+          if (cardsError) response.status(500).json({ error: cardsError.message });
+          else response.json({ ...binder, cards });
+        },
+      );
+    },
+  );
+});
+
 app.use((request, response, next) => {
   if (request.method !== "GET" || request.path.startsWith("/api/")) {
     next();

@@ -277,6 +277,18 @@ body {
   right: clamp(0.75rem, 4vw, 2rem);
 }
 
+.add-dialog {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+
+.add-dialog::backdrop {
+  background: rgba(8, 6, 14, 0.62);
+  backdrop-filter: blur(4px);
+}
+
 .page {
   max-width: 64rem;
   margin: 0 auto;

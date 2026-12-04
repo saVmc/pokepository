@@ -217,8 +217,17 @@
 }
 
 .card-stats__name {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.1em 0.45rem;
   margin: 0 0 0.25rem;
   font-size: clamp(1.6rem, 4vw, 2.4rem);
+}
+
+.card-stats__types {
+  display: inline-flex;
+  gap: 0.3rem;
 }
 
 .card-stats__sub {
@@ -822,6 +831,15 @@
   height: 28px;
 }
 
+.type-badge--xl {
+  font-size: inherit;
+}
+
+.type-badge--xl .type-badge__disc {
+  width: 1em;
+  height: 1em;
+}
+
 .type-badge__label {
   color: var(--type-colour);
 }
@@ -1258,4 +1276,90 @@
   height: 16px;
   flex: none;
   color: var(--iri-bright);
+}
+
+.binder-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 2.5rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.binder-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.binder-tile:hover,
+.binder-tile:focus-within {
+  z-index: 2;
+}
+
+.binder-tile__folder {
+  cursor: pointer;
+}
+
+.binder-tile .folder-item {
+  background: transparent;
+}
+
+.binder-tile .folder-photo {
+  inset: 0;
+}
+
+.binder-tile .folder-photo img {
+  object-fit: contain;
+}
+
+.binder-tile__link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.35rem 0.9rem;
+  border-radius: 12px;
+  color: var(--ink);
+  text-align: center;
+  text-decoration: none;
+}
+
+.binder-tile__link:hover,
+.binder-tile__link:focus-visible {
+  background: rgba(163, 94, 207, 0.14);
+  color: var(--ink);
+}
+
+.binder-tile__name {
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.binder-tile__count {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.binder-header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.75rem;
+}
+
+.binder-header__spine {
+  width: 10px;
+  height: 46px;
+  flex: none;
+  border-radius: 999px;
+}
+
+.binder-header__count {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
 }

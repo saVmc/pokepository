@@ -229,7 +229,21 @@ export default function CardStats({ id }) {
         </div>
 
         <div>
-          <h1 className="card-stats__name">{card.name}</h1>
+          <h1 className="card-stats__name">
+            {card.name}
+            {card.types?.length > 0 && (
+              <span className="card-stats__types">
+                {card.types.map((type) => (
+                  <TypeBadge
+                    key={type}
+                    type={type}
+                    size="xl"
+                    showLabel={false}
+                  />
+                ))}
+              </span>
+            )}
+          </h1>
           <div className="card-stats__setline">
             {card.set?.id ? (
               <Link

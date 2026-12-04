@@ -1,7 +1,9 @@
+import { useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import GooeyNav from "./reactbits/gooeynav/GooeyNav";
 import Iridescence from "./reactbits/iridescence/Iridescence";
 import SpecularButton from "./reactbits/specularbutton/SpecularButton";
+import Stepper, { Step } from "./reactbits/stepper/Stepper";
 
 const ITEMS = [
   { label: "Home", to: "/home", match: ["/home"] },
@@ -10,12 +12,18 @@ const ITEMS = [
     to: "/browse",
     match: ["/browse", "/series", "/set", "/pokemon", "/card"],
   },
-  { label: "Collection", to: "/collection", match: ["/collection"] },
+  {
+    label: "Collection",
+    to: "/collection",
+    match: ["/collection", "/binder"],
+  },
 ];
 
 export default function SiteNav() {
   const location = useLocation();
   const navigate = useNavigate();
+  const addDialog = useRef(null);
+  const [run, setRun] = useState(0);
 
   if (location.pathname === "/") return null;
 
@@ -53,10 +61,47 @@ export default function SiteNav() {
           lineColor="#c47ddd"
           baseColor="#5b4b6b"
           proximity={200}
+          onClick={() => addDialog.current.showModal()}
         >
           Add
         </SpecularButton>
       </div>
+
+      <dialog
+        ref={addDialog}
+        className="add-dialog"
+        onClick={(event) => {
+          if (event.target === addDialog.current) addDialog.current.close();
+        }}
+        onClose={() => setRun((count) => count + 1)}
+      >
+        <Stepper
+          key={run}
+          theme="dark"
+          accentColor="#a35ecf"
+          backButtonText="Back"
+          nextButtonText="Continue"
+          completeButtonText="Add to binder"
+          onFinalStepCompleted={() => addDialog.current.close()}
+        >
+          <Step title="Pokémon">
+            <h3>Which Pokémon?</h3>
+            <p>Putting the name on the card is easiest :)</p>
+          </Step>
+          <Step title="Set">
+            <h3>Which set?</h3>
+            <p>If you don't know, find the card in 'Browse'.</p>
+          </Step>
+          <Step title="Variant">
+            <h3>Which variant?</h3>
+            <p>Normal, reverse holo, or holo.</p>
+          </Step>
+          <Step title="Binder">
+            <h3>Which binder?</h3>
+            <p>Which binder gets the honour of holding your new card?</p>
+          </Step>
+        </Stepper>
+      </dialog>
     </div>
   );
 }
