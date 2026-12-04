@@ -38,22 +38,46 @@ function assetExists(url) {
   });
 }
 
-function scanBase(serieId, setId, parentId, sampleLocalId) {
-  if (!serieId || !setId || !sampleLocalId) return Promise.resolve(null);
+function numberForms(localId) {
+  if (!/^\d+$/.test(localId)) return [localId];
+  return [
+    ...new Set([
+      localId,
+      String(Number(localId)).padStart(3, "0"),
+      String(Number(localId)),
+    ]),
+  ];
+}
+
+function formatLocalId(localId, pad) {
+  if (!pad || !/^\d+$/.test(localId)) return localId;
+  return String(Number(localId)).padStart(pad, "0");
+}
+
+function scanPlan(serieId, setId, parentId, samples) {
+  if (!serieId || !setId || samples.length === 0) return Promise.resolve(null);
   if (!scanBaseCache.has(setId)) {
-    const prefixed = /^[A-Za-z]/.test(sampleLocalId);
-    const bases =
-      parentId && prefixed
-        ? [`${serieId}/${parentId}`, `${serieId}/${setId}`]
-        : [`${serieId}/${setId}`];
+    const prefixed = /^[A-Za-z]/.test(samples[0]);
+    const bases = [`${serieId}/${setId}`];
+    if (setId.includes(".")) {
+      bases.push(`${serieId}/${setId.replace(/\./g, "")}`);
+    }
+    if (parentId && prefixed) bases.unshift(`${serieId}/${parentId}`);
+
     scanBaseCache.set(
       setId,
       (async () => {
         for (const base of bases) {
-          const found = await assetExists(
-            `${ASSETS}/${base}/${sampleLocalId}/low.webp`,
-          );
-          if (found) return base;
+          for (const sample of samples) {
+            for (const form of numberForms(sample)) {
+              const found = await assetExists(
+                `${ASSETS}/${base}/${form}/low.webp`,
+              );
+              if (found) {
+                return { base, pad: /^\d+$/.test(form) ? form.length : 0 };
+              }
+            }
+          }
         }
         return null;
       })(),
@@ -66,13 +90,23 @@ async function withImages(cards, serieId, setId, parentId) {
   const missing = cards.filter((card) => !card.image && card.localId);
   if (missing.length === 0) return cards;
 
-  const base = await scanBase(serieId, setId, parentId, missing[0].localId);
-  if (!base) return cards;
+  const spread = [0, missing.length - 1, 0.5, 0.25, 0.75].map((at) =>
+    at < 1 && at > 0 ? missing[Math.floor(missing.length * at)] : missing[at],
+  );
+  const samples = [
+    ...new Set(spread.filter(Boolean).map((card) => card.localId)),
+  ];
+
+  const plan = await scanPlan(serieId, setId, parentId, samples);
+  if (!plan) return cards;
 
   return cards.map((card) =>
     card.image || !card.localId
       ? card
-      : { ...card, image: `${ASSETS}/${base}/${card.localId}` },
+      : {
+          ...card,
+          image: `${ASSETS}/${plan.base}/${formatLocalId(card.localId, plan.pad)}`,
+        },
   );
 }
 

@@ -282,11 +282,17 @@ body {
   border: 0;
   background: none;
   color: inherit;
+  overflow: visible;
 }
 
 .add-dialog::backdrop {
   background: rgba(8, 6, 14, 0.62);
   backdrop-filter: blur(4px);
+}
+
+.add-dialog__glow .border-glow-inner {
+  padding: 1.1rem 1rem 1rem;
+  overflow: visible;
 }
 
 .page {

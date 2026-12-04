@@ -172,54 +172,94 @@ async function assetExists(url) {
 async function recoverImages(db) {
   const gaps = await all(
     db,
-    `SELECT s.set_id, s.serie_id,
-            SUM(c.image_stem IS NULL) AS missing,
-            MIN(CASE WHEN c.image_stem IS NULL THEN c.local_id END) AS sample
-       FROM sets s
-       JOIN cards c ON c.set_id = s.set_id
-      GROUP BY s.set_id
-     HAVING missing > 0`,
+    `SELECT c.card_id, c.set_id, c.local_id, s.serie_id
+       FROM cards c
+       JOIN sets s ON s.set_id = c.set_id
+      WHERE c.image_stem IS NULL AND c.local_id IS NOT NULL`,
+  );
+  if (!gaps.length) return;
+
+  const siblings = new Map(
+    (
+      await all(
+        db,
+        `SELECT set_id, MIN(rtrim(image_stem, replace(image_stem, '/', ''))) AS base
+           FROM cards WHERE image_stem IS NOT NULL GROUP BY set_id`,
+      )
+    ).map((row) => [row.set_id, row.base]),
   );
 
-  const rows = await all(db, "SELECT set_id FROM sets");
-  const known = new Set(rows.map((row) => row.set_id));
+  const known = new Set(
+    (await all(db, "SELECT set_id FROM sets")).map((row) => row.set_id),
+  );
 
-  const resolved = await mapLimit(gaps, CONCURRENCY, async (gap) => {
-    if (!gap.sample) return [gap, null];
-    const parent = parentSetId(gap.set_id, known);
-    const prefixed = /^[A-Za-z]/.test(gap.sample);
-    const bases =
-      parent && prefixed
-        ? [`${gap.serie_id}/${parent}`, `${gap.serie_id}/${gap.set_id}`]
-        : [`${gap.serie_id}/${gap.set_id}`];
+  const owned = new Map();
+  for (const row of await all(db, "SELECT set_id, local_id FROM cards")) {
+    if (!owned.has(row.set_id)) owned.set(row.set_id, new Set());
+    owned.get(row.set_id).add(row.local_id);
+  }
 
-    for (const base of bases) {
-      if (await assetExists(`${ASSETS}/${base}/${gap.sample}/low.webp`)) {
-        return [gap, base];
+  function basesFor(card) {
+    const bases = [];
+    const sibling = siblings.get(card.set_id);
+    if (sibling) bases.push(sibling);
+    bases.push(`${ASSETS}/${card.serie_id}/${card.set_id}/`);
+    if (card.set_id.includes(".")) {
+      bases.push(`${ASSETS}/${card.serie_id}/${card.set_id.replace(/\./g, "")}/`);
+    }
+    const parent = parentSetId(card.set_id, known);
+    if (parent && !(owned.get(parent) ?? new Set()).has(card.local_id)) {
+      bases.push(`${ASSETS}/${card.serie_id}/${parent}/`);
+      const parentBase = siblings.get(parent);
+      if (parentBase) bases.push(parentBase);
+    }
+    return [...new Set(bases)];
+  }
+
+  function numbersFor(card) {
+    if (!/^\d+$/.test(card.local_id)) return [card.local_id];
+    return [
+      ...new Set([
+        card.local_id,
+        String(Number(card.local_id)).padStart(3, "0"),
+        String(Number(card.local_id)),
+      ]),
+    ];
+  }
+
+  const winners = new Map();
+  const found = await mapLimit(gaps, CONCURRENCY, async (card) => {
+    const winner = winners.get(card.set_id);
+    const bases = basesFor(card);
+    const ordered = winner
+      ? [winner, ...bases.filter((base) => base !== winner)]
+      : bases;
+
+    for (const base of ordered) {
+      for (const number of numbersFor(card)) {
+        const stem = `${base}${number}`;
+        if (await assetExists(`${stem}/low.webp`)) {
+          winners.set(card.set_id, base);
+          return [card, stem];
+        }
       }
     }
-    return [gap, null];
+    return [card, null];
   });
 
   await run(db, "BEGIN");
   let filled = 0;
-  let stillMissing = 0;
-  for (const [gap, base] of resolved) {
-    if (!base) {
-      stillMissing += gap.missing;
-      continue;
-    }
-    const result = await run(
-      db,
-      `UPDATE cards SET image_stem = ? || local_id
-        WHERE set_id = ? AND image_stem IS NULL`,
-      [`${ASSETS}/${base}/`, gap.set_id],
-    );
-    filled += result.changes;
+  for (const [card, stem] of found) {
+    if (!stem) continue;
+    await run(db, "UPDATE cards SET image_stem = ? WHERE card_id = ?", [
+      stem,
+      card.card_id,
+    ]);
+    filled += 1;
   }
   await run(db, "COMMIT");
   log(
-    `image_stem: recovered ${filled} cards across ${resolved.filter(([, b]) => b).length} sets, ${stillMissing} genuinely have no scan`,
+    `image_stem: recovered ${filled} of ${gaps.length} gaps, ${gaps.length - filled} have no scan on TCGdex`,
   );
 }
 
