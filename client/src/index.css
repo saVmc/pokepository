@@ -302,6 +302,13 @@ body {
   min-height: 100vh;
 }
 
+.card-page__beams {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
 .page__title {
   margin: 0 0 0.75rem;
   font-size: clamp(2rem, 6vw, 3.25rem);

@@ -95,7 +95,7 @@ function Row({ label, value }) {
   );
 }
 
-export default function CardStats({ id }) {
+export default function CardStats({ id, onTypes }) {
   const [card, setCard] = useState(null);
   const [status, setStatus] = useState("loading");
   const [error, setError] = useState("");
@@ -104,10 +104,12 @@ export default function CardStats({ id }) {
 
   useEffect(() => {
     const controller = new AbortController();
+    onTypes?.([]);
     getCard(id, controller.signal)
       .then((data) => {
         setCard(data);
         setStatus("done");
+        onTypes?.(data.types ?? []);
       })
       .catch((cause) => {
         if (cause.name === "AbortError") return;
@@ -115,7 +117,7 @@ export default function CardStats({ id }) {
         setStatus("error");
       });
     return () => controller.abort();
-  }, [id]);
+  }, [id, onTypes]);
 
   const evolveFrom = card?.evolveFrom;
 
