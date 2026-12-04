@@ -1,38 +1,30 @@
-import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import GooeyNav from "./reactbits/gooeynav/GooeyNav";
 import Iridescence from "./reactbits/iridescence/Iridescence";
+import SpecularButton from "./reactbits/specularbutton/SpecularButton";
 
 const ITEMS = [
-  { label: "Home", to: "/" },
-  { label: "Browse", to: "/browse" },
-  { label: "hi", to: "/" },
+  { label: "Home", to: "/home", match: ["/home"] },
+  {
+    label: "Browse",
+    to: "/browse",
+    match: ["/browse", "/series", "/set", "/pokemon", "/card"],
+  },
+  { label: "Collection", to: "/collection", match: ["/collection"] },
 ];
 
-export default function SiteNav({ introSeen = false }) {
+export default function SiteNav() {
   const location = useLocation();
   const navigate = useNavigate();
-  const [scrolledPast, setScrolledPast] = useState(false);
 
-  const active = Math.max(
-    0,
-    ITEMS.findIndex((item) => item.to === location.pathname),
+  if (location.pathname === "/") return null;
+
+  const active = ITEMS.findIndex((item) =>
+    item.match.some((prefix) => location.pathname.startsWith(prefix)),
   );
 
-  const revealed = introSeen || location.pathname !== "/" || scrolledPast;
-
-  useEffect(() => {
-    const cue = document.getElementById("hero-nav-cue");
-    if (!cue) return undefined;
-    const observer = new IntersectionObserver(([entry]) =>
-      setScrolledPast(entry.isIntersecting),
-    );
-    observer.observe(cue);
-    return () => observer.disconnect();
-  }, [location.pathname]);
-
   return (
-    <div className={`site-nav${revealed ? " is-revealed" : ""}`}>
+    <div className="site-nav">
       <GooeyNav
         items={ITEMS.map(({ label }) => ({ label }))}
         activeIndex={active}
@@ -50,6 +42,21 @@ export default function SiteNav({ introSeen = false }) {
         hoverEffect
         fill={<Iridescence color="#8b769f" speed={0.5} scale={2} />}
       />
+
+      <div className="site-nav__add">
+        <SpecularButton
+          size="sm"
+          radius={14}
+          tint="#a35ecf"
+          tintOpacity={0.06}
+          textColor="#f5f5f5"
+          lineColor="#c47ddd"
+          baseColor="#5b4b6b"
+          proximity={200}
+        >
+          Add
+        </SpecularButton>
+      </div>
     </div>
   );
 }

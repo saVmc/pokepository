@@ -272,8 +272,10 @@
 }
 
 .browse-modes {
-  display: inline-flex;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 0.25rem;
+  width: 100%;
   margin: 0 0 1.5rem;
   padding: 0.25rem;
   border: 1px solid var(--line);
@@ -282,6 +284,11 @@
 }
 
 .browse-modes__tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  min-height: 44px;
   padding: 0.5rem 1.1rem;
   border: 0;
   border-radius: 999px;
@@ -299,6 +306,22 @@
   background: var(--iri-bright);
   color: var(--bg);
   font-weight: 600;
+}
+
+.browse-modes__icon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  object-fit: contain;
+}
+
+.browse-modes__icon--symbol {
+  opacity: 0.85;
+}
+
+.browse-modes__tab[aria-selected="true"] .browse-modes__icon--symbol {
+  filter: brightness(0);
+  opacity: 1;
 }
 
 .series-list {
@@ -411,10 +434,16 @@
   margin-bottom: 2rem;
 }
 
+.set-header > div {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
 .set-header__logo {
   width: clamp(140px, 24vw, 220px);
   height: auto;
   object-fit: contain;
+  flex: none;
 }
 
 .poke-grid,
@@ -1154,4 +1183,79 @@
   .crumbs__back:focus-visible {
     translate: none;
   }
+}
+
+.set-header__logo.is-symbol {
+  width: auto;
+  height: auto;
+  max-width: 64px;
+  max-height: 64px;
+}
+
+.set-tile__logo.is-symbol {
+  width: auto;
+  height: auto;
+  max-width: 44px;
+  max-height: 44px;
+  margin: auto;
+}
+
+.set-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 1px;
+  margin: 1rem 0 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.set-meta__cell {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.7rem 0.95rem;
+  background: rgba(14, 12, 22, 0.92);
+}
+
+.set-meta__label {
+  color: rgba(186, 178, 201, 0.6);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.set-meta__value {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 24px;
+  margin: 0;
+  color: var(--ink);
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.set-meta__era {
+  width: auto;
+  height: 22px;
+  max-width: 92px;
+  flex: none;
+  object-fit: contain;
+}
+
+.set-meta__symbol {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  object-fit: contain;
+}
+
+.set-meta__icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--iri-bright);
 }

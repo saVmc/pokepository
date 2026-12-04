@@ -2,12 +2,14 @@ import { useState, useEffect } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Particles from "./components/reactbits/particles/Particles";
 import SiteNav from "./components/SiteNav";
+import Hero from "./pages/Hero";
 import Home from "./pages/Home";
 import Browse from "./pages/Browse";
 import Card from "./pages/Card";
 import Set from "./pages/Set";
 import Series from "./pages/Series";
 import Pokemon from "./pages/Pokemon";
+import Collection from "./pages/Collection";
 
 const DRAW = 1.4;
 const FILL_DELAY = 0.2;
@@ -81,11 +83,13 @@ function App() {
         )}
       </div>
 
-      <SiteNav introSeen={introSeen} />
+      <SiteNav />
 
       <Routes>
-        <Route path="/" element={<Home introSeen={introSeen} />} />
+        <Route path="/" element={<Hero introSeen={introSeen} />} />
+        <Route path="/home" element={<Home />} />
         <Route path="/browse" element={<Browse />} />
+        <Route path="/collection" element={<Collection />} />
         <Route path="/card/:id" element={<Card />} />
         <Route path="/set/:id" element={<Set />} />
         <Route path="/series/:id" element={<Series />} />
