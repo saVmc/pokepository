@@ -24,12 +24,184 @@ export async function getSeriesList(signal) {
   return list.filter((entry) => !EXCLUDED_SERIES.includes(entry.id));
 }
 
-export function getSeries(id, signal) {
-  return request(`/series/${encodeURIComponent(id)}`, signal);
+const SUBSET_SUFFIXES = ["tg", "gg", "cc", "sv", "-c"];
+
+const ASSETS = "https://assets.tcgdex.net/en";
+const scanBaseCache = new Map();
+
+function assetExists(url) {
+  return new Promise((resolve) => {
+    const probe = new Image();
+    probe.onload = () => resolve(true);
+    probe.onerror = () => resolve(false);
+    probe.src = url;
+  });
 }
 
-export function getSet(id, signal) {
-  return request(`/sets/${encodeURIComponent(id)}`, signal);
+function scanBase(serieId, setId, parentId, sampleLocalId) {
+  if (!serieId || !setId || !sampleLocalId) return Promise.resolve(null);
+  if (!scanBaseCache.has(setId)) {
+    const prefixed = /^[A-Za-z]/.test(sampleLocalId);
+    const bases =
+      parentId && prefixed
+        ? [`${serieId}/${parentId}`, `${serieId}/${setId}`]
+        : [`${serieId}/${setId}`];
+    scanBaseCache.set(
+      setId,
+      (async () => {
+        for (const base of bases) {
+          const found = await assetExists(
+            `${ASSETS}/${base}/${sampleLocalId}/low.webp`,
+          );
+          if (found) return base;
+        }
+        return null;
+      })(),
+    );
+  }
+  return scanBaseCache.get(setId);
+}
+
+async function withImages(cards, serieId, setId, parentId) {
+  const missing = cards.filter((card) => !card.image && card.localId);
+  if (missing.length === 0) return cards;
+
+  const base = await scanBase(serieId, setId, parentId, missing[0].localId);
+  if (!base) return cards;
+
+  return cards.map((card) =>
+    card.image || !card.localId
+      ? card
+      : { ...card, image: `${ASSETS}/${base}/${card.localId}` },
+  );
+}
+
+export function parentSetId(setId, known) {
+  for (const suffix of SUBSET_SUFFIXES) {
+    if (setId.length > suffix.length && setId.endsWith(suffix)) {
+      const parent = setId.slice(0, -suffix.length);
+      if (known.has(parent)) return parent;
+    }
+  }
+  return null;
+}
+
+let allSetsPromise = null;
+
+function getAllSets() {
+  if (!allSetsPromise) {
+    allSetsPromise = request("/sets").catch(() => []);
+  }
+  return allSetsPromise;
+}
+
+let seriesLogosPromise = null;
+
+export function getSeriesLogos() {
+  if (!seriesLogosPromise) {
+    seriesLogosPromise = request("/series")
+      .then((list) => new Map(list.map((one) => [one.id, one.logo ?? null])))
+      .catch(() => new Map());
+  }
+  return seriesLogosPromise;
+}
+
+export function getSubsetMap() {
+  return getAllSets().then((sets) => {
+    const known = new Set(sets.map((set) => set.id));
+    const map = new Map();
+    for (const set of sets) {
+      const parent = parentSetId(set.id, known);
+      if (!parent) continue;
+      if (!map.has(parent)) map.set(parent, []);
+      map.get(parent).push(set.id);
+    }
+    return map;
+  });
+}
+
+function foldSubsets(sets) {
+  const known = new Set(sets.map((set) => set.id));
+  const children = new Map();
+  const parents = [];
+
+  for (const set of sets) {
+    const parent = parentSetId(set.id, known);
+    if (parent) {
+      if (!children.has(parent)) children.set(parent, []);
+      children.get(parent).push(set);
+    } else {
+      parents.push(set);
+    }
+  }
+
+  return parents.map((set) => {
+    const subsets = children.get(set.id) ?? [];
+    if (subsets.length === 0) return set;
+    const add = (key) =>
+      (set.cardCount?.[key] ?? 0) +
+      subsets.reduce((sum, one) => sum + (one.cardCount?.[key] ?? 0), 0);
+    return {
+      ...set,
+      subsets,
+      cardCount: {
+        ...set.cardCount,
+        official: add("official"),
+        total: add("total"),
+      },
+    };
+  });
+}
+
+export async function getSeries(id, signal) {
+  const series = await request(`/series/${encodeURIComponent(id)}`, signal);
+  return { ...series, sets: foldSubsets(series.sets ?? []) };
+}
+
+export async function getSet(id, signal) {
+  const [raw, subsetMap, seriesLogos] = await Promise.all([
+    request(`/sets/${encodeURIComponent(id)}`, signal),
+    getSubsetMap(),
+    getSeriesLogos(),
+  ]);
+
+  const set = raw.serie
+    ? { ...raw, serie: { ...raw.serie, logo: seriesLogos.get(raw.serie.id) } }
+    : raw;
+
+  const serieId = set.serie?.id;
+  const ownCards = await withImages(set.cards ?? [], serieId, id, null);
+
+  const childIds = subsetMap.get(id) ?? [];
+  if (childIds.length === 0) return { ...set, cards: ownCards };
+
+  const children = await Promise.all(
+    childIds.map((childId) =>
+      request(`/sets/${encodeURIComponent(childId)}`, signal).catch(() => null),
+    ),
+  );
+
+  const extra = children.filter(Boolean);
+  if (extra.length === 0) return { ...set, cards: ownCards };
+
+  const childCards = await Promise.all(
+    extra.map((one) => withImages(one.cards ?? [], serieId, one.id, id)),
+  );
+
+  const add = (key) =>
+    (set.cardCount?.[key] ?? 0) +
+    extra.reduce((sum, one) => sum + (one.cardCount?.[key] ?? 0), 0);
+
+  return {
+    ...set,
+    subsets: extra.map((one) => ({ id: one.id, name: one.name })),
+    cardCount: {
+      ...set.cardCount,
+      official: add("official"),
+      total: add("total"),
+    },
+    cards: [...ownCards, ...childCards.flat()],
+  };
 }
 
 export function getDex(dexId, signal) {
@@ -96,6 +268,46 @@ export function assetFallback(stem) {
     if (image.dataset.fallback) return;
     image.dataset.fallback = "1";
     image.src = assetUrl(stem, "png");
+  };
+}
+
+export function setLogoCandidates(set, serieId) {
+  if (!set) return [];
+  const stems = [];
+  if (set.logo) stems.push(set.logo);
+  const serie = set.serie?.id ?? serieId;
+  const seriePath = serie ? `${serie}/${set.id}` : null;
+  if (seriePath) stems.push(`https://assets.tcgdex.net/en/${seriePath}/logo`);
+  if (set.symbol) stems.push(set.symbol);
+  if (seriePath) stems.push(`https://assets.tcgdex.net/en/${seriePath}/symbol`);
+
+  const urls = [];
+  for (const stem of stems) {
+    for (const extension of ["webp", "png"]) {
+      const url = assetUrl(stem, extension);
+      if (url && !urls.includes(url)) urls.push(url);
+    }
+  }
+  return urls;
+}
+
+export function assetCandidates(stem) {
+  if (!stem) return [];
+  return [assetUrl(stem, "webp"), assetUrl(stem, "png")];
+}
+
+export function imageFallback(candidates) {
+  return (event) => {
+    const image = event.currentTarget;
+    const step = Number(image.dataset.step ?? 1);
+    if (step >= candidates.length) {
+      image.style.display = "none";
+      return;
+    }
+    const next = candidates[step];
+    image.dataset.step = String(step + 1);
+    image.classList.toggle("is-symbol", next.includes("/symbol."));
+    image.src = next;
   };
 }
 
