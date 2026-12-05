@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import StrokeText from "../components/reactbits/stroketext/StrokeText";
-import StrokeLogo from "../components/reactbits/holologo/StrokeLogo";
+import StrokeLogo from "../components/reactbits/strokelogo/StrokeLogo";
 import IridescentText from "../components/reactbits/iridescence/IridescentText";
 import CircularCarousel from "../components/reactbits/carousel/CircularCarousel";
 import SpecularButton from "../components/reactbits/specularbutton/SpecularButton";

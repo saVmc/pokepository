@@ -3,9 +3,6 @@
   "editor.formatOnPaste": true,
   "editor.formatOnSave": true,
   "editor.defaultFormatter": "esbenp.prettier-vscode",
-  "[python]": {
-    "editor.defaultFormatter": "ms-python.black-formatter"
-  },
   "editor.fontSize": 18,
   "extensions.ignoreRecommendations": true,
   "terminal.integrated.defaultProfile.windows": "Git Bash",
@@ -16,7 +13,6 @@
   "workbench.colorTheme": "Dark Blue Theme",
   "workbench.iconTheme": "mizu",
   "github.copilot.enable": {
-    "python": false,
     "html": false,
     "css": false,
     "SQL": false
