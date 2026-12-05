@@ -80,6 +80,8 @@ CREATE TABLE users (
 );
 
 -- another one to many bc a user can own many binders, so the child stores the parent id
+-- 5/12 added 'kind' to intergrate a wishlist feature
+
 CREATE TABLE binders (
     binder_id  INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
     user_id    INTEGER NOT NULL,
@@ -87,6 +89,7 @@ CREATE TABLE binders (
     colour     TEXT,
     symbol     TEXT,
     created_at TEXT    NOT NULL DEFAULT (datetime('now')),
+    kind       TEXT    NOT NULL DEFAULT 'collection',
     FOREIGN KEY (user_id) REFERENCES users (user_id) ON DELETE CASCADE
 );
 
