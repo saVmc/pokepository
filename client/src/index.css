@@ -380,3 +380,48 @@ a:hover,
 a:focus-visible {
   color: var(--ink);
 }
+
+.home-stats {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.9rem;
+}
+
+.home-stats__label {
+  color: rgba(244, 244, 245, 0.6);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.home-stats__row {
+  display: flex;
+  gap: 1.4rem;
+}
+
+.home-stats__item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.home-stats__value {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.home-stats__note {
+  color: rgba(244, 244, 245, 0.6);
+  font-size: 12px;
+}
+
+.home-carousel {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-height: 0;
+}
