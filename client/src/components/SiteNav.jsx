@@ -67,7 +67,7 @@ export default function SiteNav() {
             addDialog.current.showModal();
           }}
         >
-          Add
+          Quick Add Card
         </SpecularButton>
       </div>
 
@@ -109,9 +109,9 @@ export default function SiteNav() {
               <h3>Which set?</h3>
               <p>If you don't know, find the card in 'Browse'.</p>
             </Step>
-            <Step title="Variant">
-              <h3>Which variant?</h3>
-              <p>Normal, reverse holo, or holo.</p>
+            <Step title="Condition">
+              <h3>What condition?</h3>
+              <p>Cmon be honest! No point in lying to yourself :]</p>
             </Step>
             <Step title="Binder">
               <h3>Which binder?</h3>

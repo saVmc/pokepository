@@ -219,13 +219,25 @@ app.get("/api/card/:id", (request, response) => {
   );
 });
 
+const BINDER_KINDS = ["collection", "wishlist"];
+
 app.get("/api/binders", (request, response) => {
+  const kind = request.query.kind;
+  if (kind !== undefined && !BINDER_KINDS.includes(kind)) {
+    response.status(400).json({ error: "Bad binder kind" });
+    return;
+  }
+
+  const filter = kind ? "WHERE b.kind = ?" : "";
+  const params = kind ? [kind] : [];
+
   const listSql = `
-    SELECT b.binder_id, b.name, b.colour, b.symbol,
+    SELECT b.binder_id, b.name, b.colour, b.symbol, b.kind,
            COUNT(bc.card_id) AS distinct_cards,
            COALESCE(SUM(bc.quantity), 0) AS total_cards
       FROM binders b
       LEFT JOIN binder_cards bc ON bc.binder_id = b.binder_id
+     ${filter}
      GROUP BY b.binder_id
      ORDER BY b.created_at`;
 
@@ -241,7 +253,7 @@ app.get("/api/binders", (request, response) => {
       )
      WHERE seat <= 6`;
 
-  db.all(listSql, (listError, binders) => {
+  db.all(listSql, params, (listError, binders) => {
     if (listError) {
       response.status(500).json({ error: listError.message });
       return;
@@ -306,6 +318,45 @@ app.get("/api/binder/:id", (request, response) => {
       );
     },
   );
+});
+
+app.post("/api/binder-cards", (request, response) => {
+  const binderId = Number(request.body?.binder_id);
+  const cardId = String(request.body?.card_id ?? "").trim();
+  const raw = request.body?.condition;
+  const condition = raw ? String(raw).trim() : null;
+
+  if (!Number.isInteger(binderId) || !cardId) {
+    response.status(400).json({ error: "binder_id and card_id are required" });
+    return;
+  }
+
+  const sql = `
+    INSERT INTO binder_cards (binder_id, card_id, condition)
+    SELECT ?, ?, ?
+     WHERE EXISTS (SELECT 1 FROM binders WHERE binder_id = ?)
+       AND EXISTS (SELECT 1 FROM cards   WHERE card_id   = ?)
+        ON CONFLICT (binder_id, card_id)
+        DO UPDATE SET quantity = binder_cards.quantity + 1`;
+
+  db.run(sql, [binderId, cardId, condition, binderId, cardId], function (error) {
+    if (error) {
+      response.status(500).json({ error: error.message });
+      return;
+    }
+    if (this.changes === 0) {
+      response.status(404).json({ error: "No such binder or card" });
+      return;
+    }
+    db.get(
+      "SELECT quantity FROM binder_cards WHERE binder_id = ? AND card_id = ?",
+      [binderId, cardId],
+      (readError, row) => {
+        if (readError) response.status(500).json({ error: readError.message });
+        else response.status(201).json({ ...row, binder_id: binderId, card_id: cardId });
+      },
+    );
+  });
 });
 
 app.use((request, response, next) => {

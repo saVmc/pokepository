@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
+import AddCard from "./AddCard";
 import Breadcrumb from "./Breadcrumb";
 import { TypeBadge, StageBadge, RetreatCost } from "./CardSymbols";
 import HoloCard from "../reactbits/holocard/HoloCard";
@@ -204,6 +205,8 @@ export default function CardStats({ id, onTypes }) {
               TCGdex has no scan for this card yet
             </p>
           )}
+
+          <AddCard cardId={card.id} cardName={card.name} setName={card.set?.name} />
 
           {card.dexId?.length > 0 && (
             <ul className="dex-chips">
