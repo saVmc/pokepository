@@ -3,32 +3,52 @@ import { Link } from "react-router-dom";
 import { cardImage } from "../../api/tcgdex";
 import "./other.css";
 
-function Tile({ card }) {
+function Face({ card }) {
   const art = cardImage(card.image, "low.webp");
+  return (
+    <>
+      {art ? (
+        <img
+          className="art-tile__image"
+          src={art}
+          alt={card.name}
+          loading="lazy"
+          decoding="async"
+        />
+      ) : (
+        <span className="art-tile__image art-tile__image--empty">No scan</span>
+      )}
+      <span className="art-tile__name">{card.name}</span>
+      <span className="art-tile__id">{card.id}</span>
+    </>
+  );
+}
+
+function Tile({ card, onSelect }) {
+  if (onSelect) {
+    return (
+      <li>
+        <button
+          type="button"
+          className="art-tile"
+          onClick={() => onSelect(card.id)}
+        >
+          <Face card={card} />
+        </button>
+      </li>
+    );
+  }
+
   return (
     <li>
       <Link to={`/card/${card.id}`} className="art-tile">
-        {art ? (
-          <img
-            className="art-tile__image"
-            src={art}
-            alt={card.name}
-            loading="lazy"
-            decoding="async"
-          />
-        ) : (
-          <span className="art-tile__image art-tile__image--empty">
-            No scan
-          </span>
-        )}
-        <span className="art-tile__name">{card.name}</span>
-        <span className="art-tile__id">{card.id}</span>
+        <Face card={card} />
       </Link>
     </li>
   );
 }
 
-export default function CardArtGrid({ cards }) {
+export default function CardArtGrid({ cards, onSelect }) {
   if (!cards || cards.length === 0) {
     return <p className="card-search__status">No cards to show.</p>;
   }
@@ -41,7 +61,7 @@ export default function CardArtGrid({ cards }) {
       {scanned.length > 0 && (
         <ul className="art-grid">
           {scanned.map((card) => (
-            <Tile key={card.id} card={card} />
+            <Tile key={card.id} card={card} onSelect={onSelect} />
           ))}
         </ul>
       )}
@@ -54,7 +74,7 @@ export default function CardArtGrid({ cards }) {
           </summary>
           <ul className="art-grid art-grid--muted">
             {unscanned.map((card) => (
-              <Tile key={card.id} card={card} />
+              <Tile key={card.id} card={card} onSelect={onSelect} />
             ))}
           </ul>
         </details>

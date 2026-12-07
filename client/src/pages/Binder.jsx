@@ -3,10 +3,12 @@ import { useParams } from "react-router-dom";
 
 import Breadcrumb from "../components/other/Breadcrumb";
 import CardArtGrid from "../components/other/CardArtGrid";
+import CardPanel from "../components/other/CardPanel";
 
 export default function Binder() {
   const { id } = useParams();
   const [result, setResult] = useState(null);
+  const [openId, setOpenId] = useState(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -72,7 +74,13 @@ export default function Binder() {
             </div>
           </div>
 
-          <CardArtGrid cards={cards} />
+          <CardArtGrid cards={cards} onSelect={setOpenId} />
+
+          <CardPanel
+            card={held.find((card) => card.card_id === openId) ?? null}
+            kind={binder.kind}
+            onClose={() => setOpenId(null)}
+          />
         </>
       )}
     </main>

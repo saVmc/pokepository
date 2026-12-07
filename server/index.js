@@ -233,7 +233,7 @@ app.get("/api/binders", (request, response) => {
 
   const listSql = `
     SELECT b.binder_id, b.name, b.colour, b.symbol, b.kind,
-           COUNT(bc.card_id) AS distinct_cards,
+           COUNT(DISTINCT bc.card_id) AS distinct_cards,
            COALESCE(SUM(bc.quantity), 0) AS total_cards
       FROM binders b
       LEFT JOIN binder_cards bc ON bc.binder_id = b.binder_id
@@ -246,10 +246,11 @@ app.get("/api/binders", (request, response) => {
       FROM (
         SELECT bc.binder_id, c.card_id, c.name, c.image_stem,
                ROW_NUMBER() OVER (PARTITION BY bc.binder_id
-                                  ORDER BY bc.added_at DESC, c.card_id) AS seat
+                                  ORDER BY MAX(bc.added_at) DESC, c.card_id) AS seat
           FROM binder_cards bc
           JOIN cards c ON c.card_id = bc.card_id
          WHERE c.image_stem IS NOT NULL
+         GROUP BY bc.binder_id, c.card_id
       )
      WHERE seat <= 6`;
 
@@ -290,7 +291,7 @@ app.get("/api/binder/:id", (request, response) => {
   }
 
   db.get(
-    "SELECT binder_id, name, colour, symbol FROM binders WHERE binder_id = ?",
+    "SELECT binder_id, name, colour, symbol, kind FROM binders WHERE binder_id = ?",
     [id],
     (binderError, binder) => {
       if (binderError) {
@@ -303,17 +304,44 @@ app.get("/api/binder/:id", (request, response) => {
       }
       db.all(
         `SELECT c.card_id, c.name, c.local_id, c.rarity, c.image_stem,
+                c.hp, c.stage, c.illustrator, c.category,
                 bc.quantity, bc.condition, bc.added_at,
-                s.set_id, s.name AS set_name, s.symbol AS set_symbol
+                s.set_id, s.name AS set_name, s.symbol AS set_symbol,
+                se.serie_id, se.name AS era, se.logo AS era_logo,
+                (SELECT GROUP_CONCAT(ct.type)
+                   FROM card_types ct
+                  WHERE ct.card_id = c.card_id) AS types
            FROM binder_cards bc
-           JOIN cards c ON c.card_id = bc.card_id
-           JOIN sets  s ON s.set_id  = c.set_id
+           JOIN cards c  ON c.card_id  = bc.card_id
+           JOIN sets  s  ON s.set_id   = c.set_id
+           JOIN series se ON se.serie_id = s.serie_id
           WHERE bc.binder_id = ?
-          ORDER BY bc.added_at DESC, c.name`,
+          ORDER BY bc.added_at DESC, c.name, bc.condition`,
         [id],
         (cardsError, cards) => {
-          if (cardsError) response.status(500).json({ error: cardsError.message });
-          else response.json({ ...binder, cards });
+          if (cardsError) {
+            response.status(500).json({ error: cardsError.message });
+            return;
+          }
+          const byCard = new Map();
+          for (const row of cards) {
+            const { condition, quantity, ...rest } = row;
+            let card = byCard.get(row.card_id);
+            if (!card) {
+              card = {
+                ...rest,
+                types: row.types ? row.types.split(",") : [],
+                quantity: 0,
+                copies: [],
+              };
+              byCard.set(row.card_id, card);
+            }
+            card.quantity += quantity;
+            card.copies.push({ condition, quantity });
+            if (row.added_at > card.added_at) card.added_at = row.added_at;
+          }
+
+          response.json({ ...binder, cards: [...byCard.values()] });
         },
       );
     },
@@ -324,7 +352,7 @@ app.post("/api/binder-cards", (request, response) => {
   const binderId = Number(request.body?.binder_id);
   const cardId = String(request.body?.card_id ?? "").trim();
   const raw = request.body?.condition;
-  const condition = raw ? String(raw).trim() : null;
+  const condition = raw ? String(raw).trim() : "";
 
   if (!Number.isInteger(binderId) || !cardId) {
     response.status(400).json({ error: "binder_id and card_id are required" });
@@ -336,7 +364,7 @@ app.post("/api/binder-cards", (request, response) => {
     SELECT ?, ?, ?
      WHERE EXISTS (SELECT 1 FROM binders WHERE binder_id = ?)
        AND EXISTS (SELECT 1 FROM cards   WHERE card_id   = ?)
-        ON CONFLICT (binder_id, card_id)
+        ON CONFLICT (binder_id, card_id, condition)
         DO UPDATE SET quantity = binder_cards.quantity + 1`;
 
   db.run(sql, [binderId, cardId, condition, binderId, cardId], function (error) {
@@ -349,8 +377,9 @@ app.post("/api/binder-cards", (request, response) => {
       return;
     }
     db.get(
-      "SELECT quantity FROM binder_cards WHERE binder_id = ? AND card_id = ?",
-      [binderId, cardId],
+      `SELECT quantity FROM binder_cards
+        WHERE binder_id = ? AND card_id = ? AND condition = ?`,
+      [binderId, cardId, condition],
       (readError, row) => {
         if (readError) response.status(500).json({ error: readError.message });
         else response.status(201).json({ ...row, binder_id: binderId, card_id: cardId });

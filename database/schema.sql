@@ -98,10 +98,12 @@ CREATE TABLE binder_cards (
     binder_id INTEGER NOT NULL,
     card_id   TEXT    NOT NULL,
     quantity  INTEGER NOT NULL DEFAULT 1 CHECK (quantity > 0),
-    condition TEXT,
+    condition TEXT    NOT NULL DEFAULT '',
     notes     TEXT,
     added_at  TEXT    NOT NULL DEFAULT (datetime('now')),
-    PRIMARY KEY (binder_id, card_id),
+    -- 7/12 condition is part of the key so a Near Mint copy and a
+    -- Lightly Played copy of the same card are two separate rows
+    PRIMARY KEY (binder_id, card_id, condition),
     FOREIGN KEY (binder_id) REFERENCES binders (binder_id) ON DELETE CASCADE,
     FOREIGN KEY (card_id)   REFERENCES cards (card_id)
 );

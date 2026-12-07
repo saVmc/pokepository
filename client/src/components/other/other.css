@@ -1530,3 +1530,270 @@
   opacity: 0;
   pointer-events: none;
 }
+
+.add-card__search {
+  display: flex;
+  gap: 0.45rem;
+  margin: 0.8rem 0 0;
+}
+
+.add-card__search input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  background: rgba(18, 15, 28, 0.55);
+  color: var(--ink);
+  font: inherit;
+}
+
+.add-card__search button {
+  padding: 0.5rem 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.add-card__names,
+.add-card__printings {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0.7rem 0 0;
+  padding: 0;
+  list-style: none;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.add-card__printing {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  background: rgba(18, 15, 28, 0.55);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 180ms ease,
+    background-color 180ms ease;
+}
+
+.add-card__printing:hover {
+  border-color: rgba(255, 255, 255, 0.4);
+}
+
+.add-card__printing[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.add-card__thumb {
+  width: 34px;
+  height: 47px;
+  flex: none;
+  border-radius: 3px;
+  object-fit: cover;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.add-card__printing-text {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.add-card__printing-text strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.add-card__printing-text span {
+  font-size: 0.78rem;
+  opacity: 0.68;
+}
+
+.card-panel .sp-inner {
+  overflow: hidden;
+}
+
+.card-panel__beams {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.card-panel__body {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  overflow-y: auto;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.75rem;
+  padding: 1.5rem 1.5rem 2.5rem;
+}
+
+.card-panel__close {
+  justify-self: end;
+  padding: 0.35rem 0.9rem;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: rgba(8, 6, 14, 0.5);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.card-panel__close:hover {
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
+.card-panel__art {
+  width: min(230px, 70%);
+  border-radius: 10px;
+  display: block;
+}
+
+.card-panel__art--empty {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 5 / 7;
+  margin: 0;
+  border: 1px dashed rgba(255, 255, 255, 0.2);
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.card-panel__name {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin: 0.4rem 0 0;
+  font-size: 1.5rem;
+  text-align: center;
+}
+
+.card-panel__types {
+  display: inline-flex;
+  gap: 0.25rem;
+}
+
+.card-panel__setline {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  font-size: 0.88rem;
+  opacity: 0.78;
+}
+
+.card-panel__symbol {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+
+.card-panel__era {
+  width: auto;
+  max-width: 68px;
+  height: 16px;
+  flex: none;
+  object-fit: contain;
+  object-position: left center;
+}
+
+.card-panel__owned {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  margin-top: 0.3rem;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 12px;
+  background: rgba(8, 6, 14, 0.5);
+}
+
+.card-panel__owned-count {
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+.card-panel__owned-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+  font-size: 0.88rem;
+  line-height: 1.35;
+  opacity: 0.78;
+}
+
+.card-panel__owned-text[data-wishlist] {
+  color: #ffd76a;
+  font-weight: 600;
+  opacity: 1;
+}
+
+.card-panel__facts {
+  width: 100%;
+  margin: 0.2rem 0 0;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.card-panel__fact {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.card-panel__fact dt {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  opacity: 0.55;
+}
+
+.card-panel__fact dd {
+  margin: 0;
+  text-align: right;
+}
+
+.card-panel__full {
+  margin-top: 0.6rem;
+  padding: 0.55rem 1.2rem;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--ink);
+  text-decoration: none;
+  font-size: 0.9rem;
+}
+
+.card-panel__full:hover {
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
+.art-tile {
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
