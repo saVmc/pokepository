@@ -10,6 +10,25 @@ import Beams from "../reactbits/beams/Beams";
 
 const FALLBACK = "#8b769f";
 
+function shade(hex, amount) {
+  const value = hex.replace("#", "");
+  const full =
+    value.length === 3
+      ? value
+          .split("")
+          .map((digit) => digit + digit)
+          .join("")
+      : value;
+  const packed = Number.parseInt(full, 16);
+  return `#${[(packed >> 16) & 255, (packed >> 8) & 255, packed & 255]
+    .map((channel) =>
+      Math.round(channel * (1 - amount))
+        .toString(16)
+        .padStart(2, "0"),
+    )
+    .join("")}`;
+}
+
 const CONDITION_LABELS = {
   NM: "Near Mint",
   LP: "Lightly Played",
@@ -78,6 +97,9 @@ export default function CardPanel({ card, kind, onClose }) {
     .filter(Boolean);
   const [first = FALLBACK, second = first] = palette;
 
+  const base = palette.length ? palette : [FALLBACK];
+  const curtain = [...base, shade(base[base.length - 1], 0.45)];
+
   const art = card ? cardImage(card.image_stem) : null;
   const printed = card?.set_symbol;
 
@@ -87,7 +109,7 @@ export default function CardPanel({ card, kind, onClose }) {
       onClose={onClose}
       position="right"
       label={card ? `${card.name} details` : "Card details"}
-      colors={[second, first]}
+      colors={curtain}
       className="card-panel"
     >
       {card && (

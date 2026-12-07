@@ -16,6 +16,12 @@ pnpm-debug.log*
 .npm
 .eslintcache
 
+# Local database (rebuild it with: npm run seed)
+database/*.db
+database/*.db-journal
+database/*.db-wal
+database/*.db-shm
+
 # Environment variables
 .env
 .env.*.local
