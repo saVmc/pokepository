@@ -3,19 +3,40 @@
   "version": "1.0.0",
   "description": "An intuitive Pokemon TCG collection tracker.",
   "main": "server/index.js",
+  "type": "commonjs",
   "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "lint": "eslint client",
     "start": "node server/index.js",
     "seed": "node scripts/seed-database.js",
     "seed:schema": "node scripts/seed-database.js --schema-only",
-    "seed:dex": "node scripts/seed-database.js --dex",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "seed:dex": "node scripts/seed-database.js --dex"
   },
   "keywords": [],
   "author": "Farley Hammond",
   "license": "CC-BY-NC-SA-4.0",
   "dependencies": {
+    "bootstrap": "^5.3.9",
     "express": "^4.22.3",
+    "gsap": "^3.15.1",
+    "react": "^19.3.1",
+    "react-bootstrap": "^2.10.10",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.5",
     "sqlite3": "^6.0.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.1.2",
+    "eslint": "^10.14.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.7",
+    "globals": "^17.13.0",
+    "vite": "^8.3.6"
   },
   "engines": {
     "node": ">=20.0.0"
@@ -24,7 +45,6 @@
     "type": "git",
     "url": "git+https://github.com/saVmc/TopLoader.git"
   },
-  "type": "commonjs",
   "bugs": {
     "url": "https://github.com/saVmc/TopLoader/issues"
   },
