@@ -252,7 +252,7 @@ app.get("/api/binders", (request, response) => {
          WHERE c.image_stem IS NOT NULL
          GROUP BY bc.binder_id, c.card_id
       )
-     WHERE seat <= 6`;
+     WHERE seat <= 3`;
 
   db.all(listSql, params, (listError, binders) => {
     if (listError) {
@@ -337,7 +337,7 @@ app.get("/api/binder/:id", (request, response) => {
               byCard.set(row.card_id, card);
             }
             card.quantity += quantity;
-            card.copies.push({ condition, quantity });
+            card.copies.push({ condition, quantity, added_at: row.added_at });
             if (row.added_at > card.added_at) card.added_at = row.added_at;
           }
 

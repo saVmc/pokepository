@@ -278,6 +278,7 @@ body {
 }
 
 .add-dialog {
+  width: min(560px, calc(100vw - 2rem));
   padding: 0;
   border: 0;
   background: none;

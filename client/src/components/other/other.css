@@ -487,6 +487,7 @@
 
 .poke-tile,
 .art-tile {
+  position: relative;
   display: grid;
   justify-items: center;
   gap: 0.2rem;
@@ -543,12 +544,22 @@
   background: rgba(163, 94, 207, 0.1);
 }
 
-.art-tile__image--empty {
-  display: grid;
-  place-items: center;
-  border: 1px dashed var(--line);
-  color: rgba(186, 178, 201, 0.6);
-  font-size: 0.75rem;
+.art-tile__image--back {
+  object-fit: cover;
+}
+
+.art-tile__count {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  z-index: 1;
+  padding: 0.08rem 0.4rem;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 999px;
+  background: rgba(8, 6, 14, 0.82);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.55;
 }
 
 .art-tile__name {
@@ -1548,18 +1559,7 @@
   font: inherit;
 }
 
-.add-card__search button {
-  padding: 0.5rem 1rem;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.1);
-  color: var(--ink);
-  font: inherit;
-  cursor: pointer;
-}
-
-.add-card__names,
-.add-card__printings {
+.add-card__names {
   display: grid;
   gap: 0.45rem;
   margin: 0.7rem 0 0;
@@ -1569,12 +1569,24 @@
   overflow-y: auto;
 }
 
+.add-card__printings {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 0.55rem;
+  margin: 0.7rem 0 0;
+  padding: 0 0.2rem 0 0;
+  list-style: none;
+  max-height: 330px;
+  overflow-y: auto;
+}
+
 .add-card__printing {
   display: flex;
-  align-items: center;
-  gap: 0.6rem;
+  flex-direction: column;
+  gap: 0.4rem;
   width: 100%;
-  padding: 0.4rem 0.6rem;
+  height: 100%;
+  padding: 0.4rem;
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 10px;
   background: rgba(18, 15, 28, 0.55);
@@ -1597,29 +1609,29 @@
 }
 
 .add-card__thumb {
-  width: 34px;
-  height: 47px;
-  flex: none;
-  border-radius: 3px;
+  width: 100%;
+  aspect-ratio: 63 / 88;
+  border-radius: 5px;
   object-fit: cover;
   background: rgba(255, 255, 255, 0.07);
 }
 
 .add-card__printing-text {
   display: grid;
-  gap: 0.1rem;
+  gap: 0.05rem;
   min-width: 0;
+  text-align: center;
 }
 
 .add-card__printing-text strong {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-size: 0.76rem;
+  line-height: 1.25;
+  font-weight: 600;
 }
 
 .add-card__printing-text span {
-  font-size: 0.78rem;
-  opacity: 0.68;
+  font-size: 0.7rem;
+  opacity: 0.6;
 }
 
 .card-panel .sp-inner {
@@ -1667,13 +1679,10 @@
   display: block;
 }
 
-.card-panel__art--empty {
-  display: grid;
-  place-items: center;
-  aspect-ratio: 5 / 7;
-  margin: 0;
-  border: 1px dashed rgba(255, 255, 255, 0.2);
-  color: rgba(255, 255, 255, 0.5);
+.card-panel__art--back {
+  aspect-ratio: 63 / 88;
+  object-fit: cover;
+  opacity: 0.85;
 }
 
 .card-panel__name {
@@ -1735,11 +1744,27 @@
 
 .card-panel__owned-text {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: 0.12rem;
+  min-width: 0;
   font-size: 0.88rem;
   line-height: 1.35;
   opacity: 0.78;
+}
+
+.card-panel__owned-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.7rem;
+}
+
+.card-panel__owned-when {
+  flex: none;
+  font-size: 0.74rem;
+  opacity: 0.62;
+  white-space: nowrap;
 }
 
 .card-panel__owned-text[data-wishlist] {

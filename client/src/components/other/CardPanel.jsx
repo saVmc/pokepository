@@ -31,15 +31,24 @@ function conditionRank(condition) {
 }
 
 function ownedLines(card, kind) {
-  if (kind === "wishlist") return ["Wanted / wishlisted"];
   const copies = card.copies ?? [];
-  if (copies.length === 0) return ["Condition not recorded"];
+  if (kind === "wishlist") {
+    return [
+      { what: "Wanted / wishlisted", when: addedOn(copies[0]?.added_at) },
+    ];
+  }
+  if (copies.length === 0) return [{ what: "Condition not recorded" }];
   if (copies.length === 1 && !copies[0].condition) {
-    return ["Condition not recorded"];
+    return [
+      { what: "Condition not recorded", when: addedOn(copies[0].added_at) },
+    ];
   }
   return [...copies]
     .sort((a, b) => conditionRank(a.condition) - conditionRank(b.condition))
-    .map((copy) => `${copy.quantity} × ${conditionLabel(copy.condition)}`);
+    .map((copy) => ({
+      what: `${copy.quantity} × ${conditionLabel(copy.condition)}`,
+      when: addedOn(copy.added_at),
+    }));
 }
 
 function addedOn(value) {
@@ -120,9 +129,13 @@ export default function CardPanel({ card, kind, onClose }) {
                 {...foilFor(card)}
               />
             ) : (
-              <p className="card-panel__art card-panel__art--empty sp-item">
-                No scan
-              </p>
+              <img
+                className="card-panel__art card-panel__art--back sp-item"
+                src="/card-back.webp"
+                alt={`${card.name} — no scan available`}
+                loading="lazy"
+                decoding="async"
+              />
             )}
 
             <h2 className="card-panel__name sp-item">
@@ -172,7 +185,14 @@ export default function CardPanel({ card, kind, onClose }) {
                 data-wishlist={kind === "wishlist" || undefined}
               >
                 {ownedLines(card, kind).map((line) => (
-                  <span key={line}>{line}</span>
+                  <span className="card-panel__owned-line" key={line.what}>
+                    <span>{line.what}</span>
+                    {line.when ? (
+                      <span className="card-panel__owned-when">
+                        {line.when}
+                      </span>
+                    ) : null}
+                  </span>
                 ))}
               </div>
             </div>
@@ -186,7 +206,6 @@ export default function CardPanel({ card, kind, onClose }) {
               <Fact label="HP" value={card.hp} />
               <Fact label="Category" value={card.category} />
               <Fact label="Illustrator" value={card.illustrator} />
-              <Fact label="Added" value={addedOn(card.added_at)} />
             </dl>
 
             <Link

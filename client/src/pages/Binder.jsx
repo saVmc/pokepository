@@ -39,6 +39,7 @@ export default function Binder() {
     id: card.card_id,
     name: card.name,
     image: card.image_stem,
+    count: card.quantity,
   }));
 
   return (

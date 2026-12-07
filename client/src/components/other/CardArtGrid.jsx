@@ -16,7 +16,16 @@ function Face({ card }) {
           decoding="async"
         />
       ) : (
-        <span className="art-tile__image art-tile__image--empty">No scan</span>
+        <img
+          className="art-tile__image art-tile__image--back"
+          src="/card-back.webp"
+          alt={`${card.name} — no scan available`}
+          loading="lazy"
+          decoding="async"
+        />
+      )}
+      {card.count > 1 && (
+        <span className="art-tile__count">×{card.count}</span>
       )}
       <span className="art-tile__name">{card.name}</span>
       <span className="art-tile__id">{card.id}</span>

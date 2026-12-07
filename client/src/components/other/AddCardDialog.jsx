@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 
 import Stepper, { Step } from "../reactbits/stepper/Stepper";
 import BorderGlow from "../reactbits/borderglow/BorderGlow";
@@ -47,6 +48,7 @@ export default function AddCardDialog({
   setName,
 }) {
   const dialog = useRef(null);
+  const navigate = useNavigate();
   const [binders, setBinders] = useState([]);
   const [binderId, setBinderId] = useState(null);
   const [condition, setCondition] = useState("NM");
@@ -56,6 +58,7 @@ export default function AddCardDialog({
 
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState([]);
+  const [searched, setSearched] = useState("");
   const [searching, setSearching] = useState(false);
   const [pickedName, setPickedName] = useState(null);
   const [picked, setPicked] = useState(null);
@@ -88,29 +91,40 @@ export default function AddCardDialog({
     return () => controller.abort();
   }, [mode]);
 
-  const close = () => {
-    dialog.current.close();
-    onClose();
-  };
+  const close = () => dialog.current.close();
 
-  const search = (term) => {
-    if (!term.trim()) return;
-    setSearching(true);
-    setError("");
-    fetch(`/api/search?q=${encodeURIComponent(term.trim())}&sort=release`)
-      .then((reply) => {
-        if (!reply.ok) throw new Error(`Request failed (${reply.status})`);
-        return reply.json();
+  useEffect(() => {
+    const term = query.trim();
+    if (mode !== "quick" || !term) return undefined;
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      setSearching(true);
+      setError("");
+      fetch(`/api/search?q=${encodeURIComponent(term)}&sort=release`, {
+        signal: controller.signal,
       })
-      .then((data) => {
-        setHits(data.results);
-        setSearching(false);
-      })
-      .catch((cause) => {
-        setError(cause.message);
-        setSearching(false);
-      });
-  };
+        .then((reply) => {
+          if (!reply.ok) throw new Error(`Request failed (${reply.status})`);
+          return reply.json();
+        })
+        .then((data) => {
+          setHits(data.results);
+          setSearched(term);
+          setSearching(false);
+        })
+        .catch((cause) => {
+          if (cause.name === "AbortError") return;
+          setError(cause.message);
+          setSearching(false);
+        });
+    }, 300);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query, mode]);
 
   const submit = () => {
     const id = mode === "quick" ? picked?.card_id : cardId;
@@ -153,13 +167,7 @@ export default function AddCardDialog({
       {mode === "quick" ? (
         <>
           <p>Putting the name on the card is easiest :)</p>
-          <form
-            className="add-card__search"
-            onSubmit={(event) => {
-              event.preventDefault();
-              search(query);
-            }}
-          >
+          <div className="add-card__search">
             <input
               type="search"
               value={query}
@@ -167,11 +175,10 @@ export default function AddCardDialog({
               aria-label="Card name"
               onChange={(event) => setQuery(event.target.value)}
             />
-            <button type="submit">Search</button>
-          </form>
+          </div>
           {searching && <p>Searching…</p>}
-          {!searching && hits.length === 0 && query && (
-            <p>Nothing found — try a shorter name.</p>
+          {!searching && searched === query.trim() && hits.length === 0 && (
+            <p>Nothing found :C try a shorter name?</p>
           )}
           <ul className="add-card__names">
             {names.map((name) => (
@@ -202,7 +209,9 @@ export default function AddCardDialog({
       <h3>Which set?</h3>
       {mode === "quick" ? (
         <>
-          <p>Every printing of {pickedName} I could find.</p>
+          <p>
+            Every printing of {pickedName} I could find (I looked very hard!!)
+          </p>
           <ul className="add-card__printings">
             {printings.map((hit) => (
               <li key={hit.card_id}>
@@ -212,23 +221,20 @@ export default function AddCardDialog({
                   aria-pressed={hit.card_id === picked?.card_id}
                   onClick={() => setPicked(hit)}
                 >
-                  {hit.image_stem ? (
-                    <img
-                      className="add-card__thumb"
-                      src={cardImage(hit.image_stem, "low.webp")}
-                      alt=""
-                      loading="lazy"
-                      decoding="async"
-                    />
-                  ) : (
-                    <span className="add-card__thumb" aria-hidden="true" />
-                  )}
+                  <img
+                    className="add-card__thumb"
+                    src={
+                      hit.image_stem
+                        ? cardImage(hit.image_stem, "low.webp")
+                        : "/card-back.webp"
+                    }
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                  />
                   <span className="add-card__printing-text">
                     <strong>{hit.set_name}</strong>
-                    <span>
-                      {hit.local_id}
-                      {hit.rarity ? ` · ${hit.rarity}` : ""}
-                    </span>
+                    <span>{hit.local_id}</span>
                   </span>
                 </button>
               </li>
@@ -269,8 +275,8 @@ export default function AddCardDialog({
       {status === "loading" && <p>Loading…</p>}
       {status === "empty" && (
         <p>
-          No {mode === "wishlist" ? "wishlist" : "collection"} binders yet — make
-          one first.
+          No {mode === "wishlist" ? "wishlist" : "collection"} binders yet —
+          make one first.
         </p>
       )}
       <ul className="add-card__binders">
@@ -299,7 +305,10 @@ export default function AddCardDialog({
     <dialog
       ref={dialog}
       className="add-dialog"
-      onClose={onClose}
+      onClose={() => {
+        onClose();
+        if (status === "saved" && binderId) navigate(`/binder/${binderId}`);
+      }}
       onClick={(event) => {
         if (event.target === dialog.current) close();
       }}
@@ -335,6 +344,7 @@ export default function AddCardDialog({
         ) : (
           <Stepper
             frame={false}
+            width={560}
             theme="dark"
             accentColor={theme.accent}
             backButtonText="Back"
