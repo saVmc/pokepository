@@ -4,7 +4,7 @@
 
 | Step                                                                                                          | What I need to do                                                                                                                                                                                                                                                                                | Evidence / Notes / Where to find it |
 | :------------------------------------------------------------------------------------------------------------ | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------- |
-| **Set up your development environment**                                                                       | Install the required VSCode extensions                                                                                                                                                                                                                                                           |                                     |
+| **Set up your development environment**                                                                       | Install the required VSCode extensions                                                                                                                                                                                                                                                           | erm... take my word for it!         |
 |                                                                                                               | 1. Install Node.js                                                                                                                                                                                                                                                                               |                                     |
 |                                                                                                               | 2. Install SQLite3                                                                                                                                                                                                                                                                               |                                     |
 |                                                                                                               | 3. Create a text file listing the core folders for the task                                                                                                                                                                                                                                      |                                     |
@@ -124,10 +124,12 @@ I've since FINALLY collapsed them into one, and all my front-end source lives in
 
 _Do note the location of my database table queries is in schema.sql and my queries for sorting, finding etc are in my_queries.sql. The reason they're split is due to my complicated DB seeding. Essentially, schema.sql has to be runnable by my seed script, so it can only contain statements that execute, whereas my_queries.sql is the progressive log the notification wants, where every query is recorded with its purpose and the result it returned. :D_
 
-## What even is faceted filtering?
+## ~What even is faceted filtering?~
 
-To begin, a definition I took from Google:
+~To begin, a definition I took from Google:~
 
-_"Faceted filtering (often part of faceted search or navigation) lets users narrow down large sets of items by combining multiple attributes at once, such as brand, size, price range, or rating. Instead of relying on a single basic filter or keyword search, it groups item metadata into clickable dimensions so shoppers or researchers can explore options quickly."_
+_~"Faceted filtering (often part of faceted search or navigation) lets users narrow down large sets of items by combining multiple attributes at once, such as brand, size, price range, or rating. Instead of relying on a single basic filter or keyword search, it groups item metadata into clickable dimensions so shoppers or researchers can explore options quickly."~_
+
+Did not do this in the end!
 
 ## The offline functionality saga

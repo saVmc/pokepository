@@ -1,5 +1,11 @@
 import { useState, useEffect } from "react";
-import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Navigate,
+  useLocation,
+} from "react-router-dom";
 import Particles from "./components/reactbits/particles/Particles";
 import SiteNav from "./components/SiteNav";
 import Hero from "./pages/Hero";
@@ -11,6 +17,8 @@ import Series from "./pages/Series";
 import Pokemon from "./pages/Pokemon";
 import Collection from "./pages/Collection";
 import Binder from "./pages/Binder";
+import Welcome, { WELCOMED_KEY } from "./pages/Welcome";
+import { AccountContext, useAccount } from "./account";
 
 const DRAW = 1.4;
 const FILL_DELAY = 0.2;
@@ -59,8 +67,32 @@ function SiteBackground({ show }) {
   );
 }
 
+
+function hasBeenWelcomed() {
+  try {
+    return localStorage.getItem(WELCOMED_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function Landing({ introSeen }) {
+  if (!hasBeenWelcomed()) return <Navigate to="/welcome" replace />;
+  return <Hero introSeen={introSeen} />;
+}
+
+function RequireAccount({ children }) {
+  const { user, ready } = useAccount();
+
+  if (!ready) return null;
+  if (!user) return <Navigate to="/welcome" replace />;
+  return children;
+}
+
 function App() {
   const [showStars, setShowStars] = useState(false);
+  const [user, setUser] = useState(null);
+  const [ready, setReady] = useState(false);
 
   const [introSeen] = useState(() => {
     try {
@@ -79,6 +111,23 @@ function App() {
   }, []);
 
   useEffect(() => {
+    let alive = true;
+    fetch("/api/me")
+      .then((response) => response.json())
+      .then((data) => {
+        if (!alive) return;
+        setUser(data.user);
+        setReady(true);
+      })
+      .catch(() => {
+        if (alive) setReady(true);
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  useEffect(() => {
     let starsTimer;
     const start = () => {
       starsTimer = setTimeout(() => setShowStars(true), STARS_MS);
@@ -89,23 +138,40 @@ function App() {
   }, []);
 
   return (
-    <BrowserRouter>
-      <SiteBackground show={showStars} />
+    <AccountContext.Provider value={{ user, ready, setUser }}>
+      <BrowserRouter>
+        <SiteBackground show={showStars} />
 
-      <SiteNav />
+        <SiteNav />
 
-      <Routes>
-        <Route path="/" element={<Hero introSeen={introSeen} />} />
-        <Route path="/home" element={<Home />} />
-        <Route path="/browse" element={<Browse />} />
-        <Route path="/collection" element={<Collection />} />
-        <Route path="/binder/:id" element={<Binder />} />
-        <Route path="/card/:id" element={<Card />} />
-        <Route path="/set/:id" element={<Set />} />
-        <Route path="/series/:id" element={<Series />} />
-        <Route path="/pokemon/:dexId" element={<Pokemon />} />
-      </Routes>
-    </BrowserRouter>
+        <Routes>
+          <Route path="/" element={<Landing introSeen={introSeen} />} />
+          <Route path="/welcome" element={<Welcome />} />
+          <Route path="/home" element={<Home />} />
+          <Route path="/browse" element={<Browse />} />
+          <Route
+            path="/collection"
+            element={
+              <RequireAccount>
+                <Collection />
+              </RequireAccount>
+            }
+          />
+          <Route
+            path="/binder/:id"
+            element={
+              <RequireAccount>
+                <Binder />
+              </RequireAccount>
+            }
+          />
+          <Route path="/card/:id" element={<Card />} />
+          <Route path="/set/:id" element={<Set />} />
+          <Route path="/series/:id" element={<Series />} />
+          <Route path="/pokemon/:dexId" element={<Pokemon />} />
+        </Routes>
+      </BrowserRouter>
+    </AccountContext.Provider>
   );
 }
 

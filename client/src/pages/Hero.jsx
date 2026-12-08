@@ -1,10 +1,12 @@
 import { useState, useEffect, useRef } from "react";
+import { flushSync } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import StrokeText from "../components/reactbits/stroketext/StrokeText";
 import StrokeLogo from "../components/reactbits/strokelogo/StrokeLogo";
 import IridescentText from "../components/reactbits/iridescence/IridescentText";
 import CircularCarousel from "../components/reactbits/carousel/CircularCarousel";
 import SpecularButton from "../components/reactbits/specularbutton/SpecularButton";
+import { SHOWCASE_CARDS, CARD_ASPECT } from "../showcaseCards";
 
 const DRAW = 1.4;
 const TITLE_FONT_SIZE = 96;
@@ -12,62 +14,6 @@ const TITLE_LETTER_SPACING = -2;
 const FILL_DELAY = 0.2;
 const FILL = Math.max(0.4, DRAW * 0.5);
 const TITLE_MS = (DRAW + FILL_DELAY + FILL) * 1000;
-
-const CARD_ASPECT = 63 / 88;
-
-const tcgdex = (set, number, lang = "en") =>
-  `https://assets.tcgdex.net/${lang}/${set}/${number}/high.png`;
-
-const SHOWCASE_CARDS = [
-  {
-    src: tcgdex("me/me04", "088"),
-    alt: "Froakie",
-    title: "Froakie",
-    subtitle: "Chaos Rising",
-  },
-  {
-    src: tcgdex("sv/sv03.5", "166"),
-    alt: "Bulbasaur",
-    title: "Bulbasaur",
-    subtitle: "151",
-  },
-  {
-    src: tcgdex("xy/xy12", "100"),
-    alt: "M Venusaur EX",
-    title: "M Venusaur EX",
-    subtitle: "Evolutions",
-  },
-  {
-    src: tcgdex("swsh/swsh7", "215"),
-    alt: "Umbreon VMAX",
-    title: "Umbreon VMAX",
-    subtitle: "Evolving Skies",
-  },
-  {
-    src: tcgdex("sv/sv04.5", "233"),
-    alt: "Gardevoir",
-    title: "Gardevoir",
-    subtitle: "Paldean Fates",
-  },
-  {
-    src: tcgdex("sv/sv03.5", "181"),
-    alt: "Dragonair",
-    title: "Dragonair",
-    subtitle: "151",
-  },
-  {
-    src: tcgdex("ex/ex3", "97"),
-    alt: "Rayquaza ex",
-    title: "Rayquaza ex",
-    subtitle: "Dragon",
-  },
-  {
-    src: tcgdex("sm/sm12", "241"),
-    alt: "Pikachu",
-    title: "Pikachu",
-    subtitle: "Cosmic Eclipse",
-  },
-];
 
 const SCROLL_CUE_MS = 4000;
 const SCROLL_EPSILON = 8;
@@ -77,6 +23,12 @@ export default function Hero({ introSeen = false }) {
   const [showCue, setShowCue] = useState(false);
   const runwayRef = useRef(null);
   const navigate = useNavigate();
+
+  const openWelcome = () => {
+    const go = () => navigate("/welcome");
+    if (!document.startViewTransition) return go();
+    document.startViewTransition(() => flushSync(go));
+  };
 
   useEffect(() => {
     if (!introSeen) return undefined;
@@ -182,7 +134,7 @@ export default function Hero({ introSeen = false }) {
               lineColor="#c47ddd"
               baseColor="#5b4b6b"
               proximity={260}
-              onClick={() => navigate("/home")}
+              onClick={openWelcome}
             >
               Get Started
             </SpecularButton>

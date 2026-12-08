@@ -71,10 +71,15 @@ CREATE TABLE card_dex (
 );
 
 -- users.
+-- 8/12 see comments below
 CREATE TABLE users (
     user_id       INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    -- ↓↓ what gets typed to log in, so it has to be unique! ↓↓ 
     username      TEXT    NOT NULL UNIQUE,
-    email         TEXT    NOT NULL UNIQUE,
+    -- ↓↓ what the app shows you as. can be anything and can repeat ↓↓ 
+    display_name  TEXT,
+    -- ↓↓ avatar is just a small square photo, in the table as a data URL ↓↓ 
+    avatar        TEXT,
     password_hash TEXT    NOT NULL,
     created_at    TEXT    NOT NULL DEFAULT (datetime('now'))
 );

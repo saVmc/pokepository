@@ -4,6 +4,7 @@ import GooeyNav from "./reactbits/gooeynav/GooeyNav";
 import Iridescence from "./reactbits/iridescence/Iridescence";
 import SpecularButton from "./reactbits/specularbutton/SpecularButton";
 import AddCardDialog from "./other/AddCardDialog";
+import { useAccount } from "../account";
 
 const ITEMS = [
   { label: "Home", to: "/home", match: ["/home"] },
@@ -23,15 +24,47 @@ export default function SiteNav() {
   const location = useLocation();
   const navigate = useNavigate();
   const [adding, setAdding] = useState(false);
+  const { user, setUser } = useAccount();
 
-  if (location.pathname === "/") return null;
+  if (location.pathname === "/" || location.pathname === "/welcome") {
+    return null;
+  }
+
+  const signOut = () => {
+    fetch("/api/logout", { method: "POST" })
+      .catch(() => {})
+      .finally(() => {
+        setUser(null);
+        navigate("/welcome");
+      });
+  };
 
   const active = ITEMS.findIndex((item) =>
     item.match.some((prefix) => location.pathname.startsWith(prefix)),
   );
 
+  const shown = user?.display_name || user?.username || "";
+
   return (
     <div className="site-nav">
+      {user && (
+        <div className="site-nav__account">
+          <span className="site-nav__who">
+            <span className="site-nav__face">
+              {user.avatar ? (
+                <img src={user.avatar} alt="" />
+              ) : (
+                <span aria-hidden="true">{shown.slice(0, 1)}</span>
+              )}
+            </span>
+            <span className="site-nav__name">{shown}</span>
+          </span>
+          <button type="button" className="site-nav__out" onClick={signOut}>
+            Log out
+          </button>
+        </div>
+      )}
+
       <GooeyNav
         items={ITEMS.map(({ label }) => ({ label }))}
         activeIndex={active}

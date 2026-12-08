@@ -1,3 +1,4 @@
+const crypto = require("crypto");
 const path = require("path");
 const sqlite3 = require("sqlite3").verbose();
 const express = require("express");
@@ -8,8 +9,87 @@ const db = new sqlite3.Database(DB_PATH);
 const CLIENT_DIST = path.join(__dirname, "..", "client", "dist");
 
 const app = express();
-app.use(express.json());
+app.use(express.json({ limit: "1mb" }));
 app.use(express.static(CLIENT_DIST));
+
+const SESSION_COOKIE = "pokepository_session";
+const SESSION_SECRET = process.env.SESSION_SECRET ?? "pokepository-dev-only-secret";
+const SESSION_MAX_AGE = 30 * 24 * 60 * 60 * 1000;
+const SCRYPT_BYTES = 64;
+const USERNAME_SHAPE = /^[a-z0-9_]{3,20}$/i;
+const AVATAR_SHAPE = /^data:image\/(png|jpeg|webp);base64,[a-z0-9+/=]+$/i;
+
+function hashPassword(password) {
+  const salt = crypto.randomBytes(16).toString("hex");
+  const key = crypto.scryptSync(password, salt, SCRYPT_BYTES).toString("hex");
+  return `scrypt$${salt}$${key}`;
+}
+
+function passwordMatches(password, stored) {
+  const parts = typeof stored === "string" ? stored.split("$") : [];
+  if (parts.length !== 3 || parts[0] !== "scrypt") return false;
+  const want = Buffer.from(parts[2], "hex");
+  if (want.length !== SCRYPT_BYTES) return false;
+  return crypto.timingSafeEqual(
+    want,
+    crypto.scryptSync(password, parts[1], SCRYPT_BYTES),
+  );
+}
+
+function signSession(userId) {
+  const mac = crypto
+    .createHmac("sha256", SESSION_SECRET)
+    .update(String(userId))
+    .digest("hex");
+  return `${userId}.${mac}`;
+}
+
+function readSession(request) {
+  let raw = null;
+  for (const part of String(request.headers.cookie ?? "").split(";")) {
+    const at = part.indexOf("=");
+    if (at !== -1 && part.slice(0, at).trim() === SESSION_COOKIE) {
+      raw = decodeURIComponent(part.slice(at + 1).trim());
+    }
+  }
+  if (!raw) return null;
+  const dot = raw.lastIndexOf(".");
+  if (dot < 1) return null;
+  const id = raw.slice(0, dot);
+  const given = Buffer.from(raw.slice(dot + 1), "hex");
+  const want = crypto.createHmac("sha256", SESSION_SECRET).update(id).digest();
+  if (given.length !== want.length || !crypto.timingSafeEqual(given, want)) {
+    return null;
+  }
+  const parsed = Number(id);
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
+}
+
+function requireUser(request, response, next) {
+  const userId = readSession(request);
+  if (!userId) {
+    response.status(401).json({ error: "Not signed in" });
+    return;
+  }
+  request.userId = userId;
+  next();
+}
+
+function sendSession(response, user, status) {
+  response
+    .cookie(SESSION_COOKIE, signSession(user.user_id), {
+      httpOnly: true,
+      sameSite: "lax",
+      maxAge: SESSION_MAX_AGE,
+    })
+    .status(status)
+    .json({
+      user_id: user.user_id,
+      username: user.username,
+      display_name: user.display_name,
+      avatar: user.avatar ?? null,
+    });
+}
 
 const SORT_COLUMNS = {
   name: "c.name",
@@ -221,15 +301,17 @@ app.get("/api/card/:id", (request, response) => {
 
 const BINDER_KINDS = ["collection", "wishlist"];
 
-app.get("/api/binders", (request, response) => {
+app.get("/api/binders", requireUser, (request, response) => {
   const kind = request.query.kind;
   if (kind !== undefined && !BINDER_KINDS.includes(kind)) {
     response.status(400).json({ error: "Bad binder kind" });
     return;
   }
 
-  const filter = kind ? "WHERE b.kind = ?" : "";
-  const params = kind ? [kind] : [];
+  const filter = kind
+    ? "WHERE b.user_id = ? AND b.kind = ?"
+    : "WHERE b.user_id = ?";
+  const params = kind ? [request.userId, kind] : [request.userId];
 
   const listSql = `
     SELECT b.binder_id, b.name, b.colour, b.symbol, b.kind,
@@ -248,8 +330,9 @@ app.get("/api/binders", (request, response) => {
                ROW_NUMBER() OVER (PARTITION BY bc.binder_id
                                   ORDER BY MAX(bc.added_at) DESC, c.card_id) AS seat
           FROM binder_cards bc
-          JOIN cards c ON c.card_id = bc.card_id
-         WHERE c.image_stem IS NOT NULL
+          JOIN cards c   ON c.card_id   = bc.card_id
+          JOIN binders b ON b.binder_id = bc.binder_id
+         WHERE c.image_stem IS NOT NULL AND b.user_id = ?
          GROUP BY bc.binder_id, c.card_id
       )
      WHERE seat <= 3`;
@@ -259,7 +342,7 @@ app.get("/api/binders", (request, response) => {
       response.status(500).json({ error: listError.message });
       return;
     }
-    db.all(previewSql, (previewError, rows) => {
+    db.all(previewSql, [request.userId], (previewError, rows) => {
       if (previewError) {
         response.status(500).json({ error: previewError.message });
         return;
@@ -283,7 +366,7 @@ app.get("/api/binders", (request, response) => {
   });
 });
 
-app.get("/api/binder/:id", (request, response) => {
+app.get("/api/binder/:id", requireUser, (request, response) => {
   const id = Number(request.params.id);
   if (!Number.isInteger(id)) {
     response.status(400).json({ error: "Bad binder id" });
@@ -291,8 +374,9 @@ app.get("/api/binder/:id", (request, response) => {
   }
 
   db.get(
-    "SELECT binder_id, name, colour, symbol, kind FROM binders WHERE binder_id = ?",
-    [id],
+    `SELECT binder_id, name, colour, symbol, kind
+       FROM binders WHERE binder_id = ? AND user_id = ?`,
+    [id, request.userId],
     (binderError, binder) => {
       if (binderError) {
         response.status(500).json({ error: binderError.message });
@@ -348,7 +432,7 @@ app.get("/api/binder/:id", (request, response) => {
   );
 });
 
-app.post("/api/binder-cards", (request, response) => {
+app.post("/api/binder-cards", requireUser, (request, response) => {
   const binderId = Number(request.body?.binder_id);
   const cardId = String(request.body?.card_id ?? "").trim();
   const raw = request.body?.condition;
@@ -362,12 +446,14 @@ app.post("/api/binder-cards", (request, response) => {
   const sql = `
     INSERT INTO binder_cards (binder_id, card_id, condition)
     SELECT ?, ?, ?
-     WHERE EXISTS (SELECT 1 FROM binders WHERE binder_id = ?)
+     WHERE EXISTS (SELECT 1 FROM binders WHERE binder_id = ? AND user_id = ?)
        AND EXISTS (SELECT 1 FROM cards   WHERE card_id   = ?)
         ON CONFLICT (binder_id, card_id, condition)
         DO UPDATE SET quantity = binder_cards.quantity + 1`;
 
-  db.run(sql, [binderId, cardId, condition, binderId, cardId], function (error) {
+  const params = [binderId, cardId, condition, binderId, request.userId, cardId];
+
+  db.run(sql, params, function (error) {
     if (error) {
       response.status(500).json({ error: error.message });
       return;
@@ -386,6 +472,95 @@ app.post("/api/binder-cards", (request, response) => {
       },
     );
   });
+});
+
+app.post("/api/signup", (request, response) => {
+  const username = String(request.body?.username ?? "").trim();
+  const displayName = String(request.body?.display_name ?? "").trim();
+  const password = String(request.body?.password ?? "");
+  const avatar = request.body?.avatar ?? null;
+
+  if (!USERNAME_SHAPE.test(username)) {
+    response
+      .status(400)
+      .json({ error: "Usernames are 3 to 20 letters, numbers or underscores" });
+    return;
+  }
+  if (password.length < 8) {
+    response.status(400).json({ error: "Passwords need at least 8 characters" });
+    return;
+  }
+  if (avatar !== null && !AVATAR_SHAPE.test(String(avatar))) {
+    response.status(400).json({ error: "That photo is not an image" });
+    return;
+  }
+
+  db.run(
+    `INSERT INTO users (username, display_name, avatar, password_hash)
+          VALUES (?, ?, ?, ?)`,
+    [username, displayName || username, avatar, hashPassword(password)],
+    function (error) {
+      if (error) {
+        const taken = /UNIQUE/i.test(error.message);
+        response
+          .status(taken ? 409 : 500)
+          .json({ error: taken ? "That username is taken" : error.message });
+        return;
+      }
+      sendSession(
+        response,
+        {
+          user_id: this.lastID,
+          username,
+          display_name: displayName || username,
+          avatar,
+        },
+        201,
+      );
+    },
+  );
+});
+
+app.post("/api/login", (request, response) => {
+  const username = String(request.body?.username ?? "").trim();
+  const password = String(request.body?.password ?? "");
+
+  db.get(
+    `SELECT user_id, username, display_name, avatar, password_hash
+       FROM users WHERE username = ?`,
+    [username],
+    (error, user) => {
+      if (error) {
+        response.status(500).json({ error: error.message });
+        return;
+      }
+      if (!user || !passwordMatches(password, user.password_hash)) {
+        response.status(401).json({ error: "Wrong username or password" });
+        return;
+      }
+      sendSession(response, user, 200);
+    },
+  );
+});
+
+app.post("/api/logout", (request, response) => {
+  response.clearCookie(SESSION_COOKIE).json({ signed_out: true });
+});
+
+app.get("/api/me", (request, response) => {
+  const userId = readSession(request);
+  if (!userId) {
+    response.json({ user: null });
+    return;
+  }
+  db.get(
+    "SELECT user_id, username, display_name, avatar FROM users WHERE user_id = ?",
+    [userId],
+    (error, user) => {
+      if (error) response.status(500).json({ error: error.message });
+      else response.json({ user: user ?? null });
+    },
+  );
 });
 
 app.use((request, response, next) => {
