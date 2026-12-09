@@ -13,6 +13,7 @@ import Folder from "../components/reactbits/folder/Folder";
 import { artworkUrl, displayName } from "../api/pokeapi";
 import { cardImage } from "../api/tcgdex";
 import { useAccount } from "../account";
+import { squareDataUrl } from "../avatar";
 import "./Welcome.css";
 
 const TOTAL = 4;
@@ -21,43 +22,9 @@ const TITLE_LETTER_SPACING = -2;
 const DRAW = 1.4;
 const FILL_DELAY = 0.2;
 const TITLE_MS = (DRAW + FILL_DELAY + Math.max(0.4, DRAW * 0.5)) * 1000;
-const AVATAR_SIZE = 256;
 const USERNAME_SHAPE = /^[a-z0-9_]{3,20}$/i;
 export const WELCOMED_KEY = "pokepository:welcomed";
 const TITLE_TEXT = "Welcome to your Poképository! :D";
-
-function squareDataUrl(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error("That file could not be read"));
-    reader.onload = () => {
-      const image = new Image();
-      image.onerror = () => reject(new Error("That file is not an image"));
-      image.onload = () => {
-        const side = Math.min(image.width, image.height);
-        const canvas = document.createElement("canvas");
-        canvas.width = AVATAR_SIZE;
-        canvas.height = AVATAR_SIZE;
-        canvas
-          .getContext("2d")
-          .drawImage(
-            image,
-            (image.width - side) / 2,
-            (image.height - side) / 2,
-            side,
-            side,
-            0,
-            0,
-            AVATAR_SIZE,
-            AVATAR_SIZE,
-          );
-        resolve(canvas.toDataURL("image/jpeg", 0.82));
-      };
-      image.src = reader.result;
-    };
-    reader.readAsDataURL(file);
-  });
-}
 
 const TRY_THESE = [
   { dexId: 1, name: "bulbasaur" },

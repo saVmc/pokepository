@@ -68,7 +68,14 @@ export default function Binder() {
               aria-hidden="true"
             />
             <div>
-              <h1 className="card-stats__name">{binder.name}</h1>
+              <h1 className="card-stats__name">
+                {binder.name}
+                {binder.kind === "wishlist" && (
+                  <span className="binder-star" title="Wishlist">
+                    {" ★"}
+                  </span>
+                )}
+              </h1>
               <p className="binder-header__count">
                 {owned} card{owned === 1 ? "" : "s"}
               </p>

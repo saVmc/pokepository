@@ -44,12 +44,18 @@ export default function SiteNav() {
   );
 
   const shown = user?.display_name || user?.username || "";
+  const onAccount = location.pathname === "/account";
 
   return (
     <div className="site-nav">
       {user && (
         <div className="site-nav__account">
-          <span className="site-nav__who">
+          <button
+            type="button"
+            className="site-nav__who"
+            onClick={() => navigate(onAccount ? "/home" : "/account")}
+            title={onAccount ? "Back to the home page" : "Edit your profile"}
+          >
             <span className="site-nav__face">
               {user.avatar ? (
                 <img src={user.avatar} alt="" />
@@ -58,7 +64,7 @@ export default function SiteNav() {
               )}
             </span>
             <span className="site-nav__name">{shown}</span>
-          </span>
+          </button>
           <button type="button" className="site-nav__out" onClick={signOut}>
             Log out
           </button>

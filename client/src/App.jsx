@@ -18,6 +18,7 @@ import Pokemon from "./pages/Pokemon";
 import Collection from "./pages/Collection";
 import Binder from "./pages/Binder";
 import Welcome, { WELCOMED_KEY } from "./pages/Welcome";
+import Account from "./pages/Account";
 import { AccountContext, useAccount } from "./account";
 
 const DRAW = 1.4;
@@ -162,6 +163,14 @@ function App() {
             element={
               <RequireAccount>
                 <Binder />
+              </RequireAccount>
+            }
+          />
+          <Route
+            path="/account"
+            element={
+              <RequireAccount>
+                <Account />
               </RequireAccount>
             }
           />

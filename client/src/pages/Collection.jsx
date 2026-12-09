@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import Folder from "../components/reactbits/folder/Folder";
+import SpecularButton from "../components/reactbits/specularbutton/SpecularButton";
+import AddBinderDialog from "../components/other/AddBinderDialog";
 import { cardImage } from "../api/tcgdex";
 import "../components/other/other.css";
 
@@ -31,7 +33,14 @@ function BinderTile({ binder }) {
       </div>
 
       <Link className="binder-tile__link" to={to}>
-        <span className="binder-tile__name">{binder.name}</span>
+        <span className="binder-tile__name">
+          {binder.name}
+          {binder.kind === "wishlist" && (
+            <span className="binder-star" title="Wishlist">
+              {" ★"}
+            </span>
+          )}
+        </span>
         <span className="binder-tile__count">
           {binder.total_cards} card{binder.total_cards === 1 ? "" : "s"}
         </span>
@@ -42,6 +51,8 @@ function BinderTile({ binder }) {
 
 export default function Collection() {
   const [result, setResult] = useState({ status: "loading" });
+  const [adding, setAdding] = useState(false);
+  const [made, setMade] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -56,11 +67,30 @@ export default function Collection() {
         setResult({ status: "error", error: cause.message });
       });
     return () => controller.abort();
-  }, []);
+  }, [made]);
+
+  const newBinderButton = (
+    <SpecularButton
+      size="sm"
+      radius={14}
+      tint="#a35ecf"
+      tintOpacity={0.06}
+      textColor="#f5f5f5"
+      lineColor="#c47ddd"
+      baseColor="#5b4b6b"
+      proximity={200}
+      onClick={() => setAdding(true)}
+    >
+      New binder
+    </SpecularButton>
+  );
 
   return (
     <main className="page">
-      <h1 className="page__title">Collection</h1>
+      <div className="page__head">
+        <h1 className="page__title">Collection</h1>
+        {newBinderButton}
+      </div>
 
       {result.status === "loading" && (
         <p className="page__lead">Loading your binders…</p>
@@ -73,9 +103,7 @@ export default function Collection() {
       )}
 
       {result.status === "done" && result.data.length === 0 && (
-        <p className="page__lead">
-          No binders yet...?!?!? Make one!
-        </p>
+        <p className="page__lead">No binders yet...?!?!? Make one!</p>
       )}
 
       {result.status === "done" && result.data.length > 0 && (
@@ -85,6 +113,13 @@ export default function Collection() {
           ))}
         </ul>
       )}
+
+      <AddBinderDialog
+        key={adding ? "open" : "idle"}
+        open={adding}
+        onClose={() => setAdding(false)}
+        onCreated={() => setMade((count) => count + 1)}
+      />
     </main>
   );
 }

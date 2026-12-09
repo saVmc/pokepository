@@ -366,6 +366,170 @@ app.get("/api/binders", requireUser, (request, response) => {
   });
 });
 
+const COLOUR_SHAPE = /^#[0-9a-f]{6}$/i;
+
+app.post("/api/binders", requireUser, (request, response) => {
+  const name = String(request.body?.name ?? "").trim();
+  const colour = String(request.body?.colour ?? "");
+  const symbol = request.body?.symbol ? String(request.body.symbol) : null;
+  const kind = String(request.body?.kind ?? "collection");
+
+  if (name.length < 1 || name.length > 40) {
+    response.status(400).json({ error: "Binder names are 1 to 40 characters" });
+    return;
+  }
+  if (!COLOUR_SHAPE.test(colour)) {
+    response.status(400).json({ error: "That colour is not a hex code" });
+    return;
+  }
+  if (!BINDER_KINDS.includes(kind)) {
+    response.status(400).json({ error: "Bad binder kind" });
+    return;
+  }
+
+  db.run(
+    `INSERT INTO binders (user_id, name, colour, symbol, kind)
+          VALUES (?, ?, ?, ?, ?)`,
+    [request.userId, name, colour, symbol, kind],
+    function inserted(error) {
+      if (error) response.status(500).json({ error: error.message });
+      else response.status(201).json({ binder_id: this.lastID });
+    },
+  );
+});
+
+const rows = (sql, params) =>
+  new Promise((resolve, reject) => {
+    db.all(sql, params, (error, found) => {
+      if (error) reject(error);
+      else resolve(found);
+    });
+  });
+
+const OWNED = `FROM binder_cards bc
+                JOIN binders b ON b.binder_id = bc.binder_id
+               WHERE b.user_id = ? AND b.kind = 'collection'`;
+
+app.get("/api/stats", requireUser, async (request, response) => {
+  const me = request.userId;
+  try {
+    const [totals] = await rows(
+      `SELECT
+         (SELECT COUNT(*) FROM binders WHERE user_id = ?) AS binders,
+         (SELECT COALESCE(SUM(bc.quantity), 0) ${OWNED}) AS cards,
+         (SELECT COUNT(DISTINCT bc.card_id) ${OWNED}) AS unique_cards,
+         (SELECT COUNT(DISTINCT bc.card_id)
+            FROM binder_cards bc
+            JOIN binders b ON b.binder_id = bc.binder_id
+           WHERE b.user_id = ? AND b.kind = 'wishlist') AS wishlist`,
+      [me, me, me, me],
+    );
+
+    const recent = await rows(
+      `SELECT c.card_id, c.name, c.image_stem, MAX(bc.added_at) AS added_at
+         FROM binder_cards bc
+         JOIN binders b ON b.binder_id = bc.binder_id
+         JOIN cards c ON c.card_id = bc.card_id
+        WHERE b.user_id = ? AND b.kind = 'collection'
+          AND c.image_stem IS NOT NULL
+        GROUP BY c.card_id
+        ORDER BY added_at DESC, c.card_id
+        LIMIT 8`,
+      [me],
+    );
+
+    const types = await rows(
+      `SELECT ct.type, COUNT(DISTINCT bc.card_id) AS owned
+         FROM binder_cards bc
+         JOIN binders b ON b.binder_id = bc.binder_id
+         JOIN card_types ct ON ct.card_id = bc.card_id
+        WHERE b.user_id = ? AND b.kind = 'collection'
+        GROUP BY ct.type
+        ORDER BY owned DESC, ct.type
+        LIMIT 6`,
+      [me],
+    );
+
+    const top = await rows(
+      `SELECT c.name, SUM(bc.quantity) AS copies
+         FROM binder_cards bc
+         JOIN binders b ON b.binder_id = bc.binder_id
+         JOIN cards c ON c.card_id = bc.card_id
+        WHERE b.user_id = ? AND b.kind = 'collection'
+        GROUP BY c.name
+        ORDER BY copies DESC, c.name
+        LIMIT 5`,
+      [me],
+    );
+
+    const rarity = await rows(
+      `SELECT COALESCE(c.rarity, 'Unrecorded') AS rarity,
+              COUNT(DISTINCT bc.card_id) AS owned
+         FROM binder_cards bc
+         JOIN binders b ON b.binder_id = bc.binder_id
+         JOIN cards c ON c.card_id = bc.card_id
+        WHERE b.user_id = ? AND b.kind = 'collection'
+        GROUP BY rarity
+        ORDER BY owned DESC, rarity
+        LIMIT 5`,
+      [me],
+    );
+
+    const sets = await rows(
+      `SELECT s.name, s.symbol,
+              COUNT(DISTINCT bc.card_id) AS owned,
+              s.card_count_official AS total
+         FROM binder_cards bc
+         JOIN binders b ON b.binder_id = bc.binder_id
+         JOIN cards c ON c.card_id = bc.card_id
+         JOIN sets s ON s.set_id = c.set_id
+        WHERE b.user_id = ? AND b.kind = 'collection'
+        GROUP BY s.set_id
+       HAVING total > 0
+        ORDER BY CAST(owned AS REAL) / total DESC, owned DESC
+        LIMIT 5`,
+      [me],
+    );
+
+    response.json({ totals, recent, types, top, rarity, sets });
+  } catch (error) {
+    response.status(500).json({ error: error.message });
+  }
+});
+
+app.patch("/api/account", requireUser, (request, response) => {
+  const displayName = String(request.body?.display_name ?? "").trim();
+  const avatar = request.body?.avatar ?? null;
+
+  if (displayName.length < 1 || displayName.length > 40) {
+    response.status(400).json({ error: "Display names are 1 to 40 characters" });
+    return;
+  }
+  if (avatar !== null && !AVATAR_SHAPE.test(String(avatar))) {
+    response.status(400).json({ error: "That photo is not an image" });
+    return;
+  }
+
+  db.run(
+    "UPDATE users SET display_name = ?, avatar = ? WHERE user_id = ?",
+    [displayName, avatar, request.userId],
+    (error) => {
+      if (error) {
+        response.status(500).json({ error: error.message });
+        return;
+      }
+      db.get(
+        "SELECT user_id, username, display_name, avatar FROM users WHERE user_id = ?",
+        [request.userId],
+        (readError, user) => {
+          if (readError) response.status(500).json({ error: readError.message });
+          else response.json({ user });
+        },
+      );
+    },
+  );
+});
+
 app.get("/api/binder/:id", requireUser, (request, response) => {
   const id = Number(request.params.id);
   if (!Number.isInteger(id)) {
@@ -573,8 +737,10 @@ app.use((request, response, next) => {
   });
 });
 
-app.listen(5000, () =>
+const PORT = Number(process.env.PORT) || 5000;
+
+app.listen(PORT, () =>
   console.log(
-    "Server is running on Port 5000, visit http://localhost:5000/ or http://127.0.0.1:5000 to access your website",
+    `Server is running on Port ${PORT}, visit http://localhost:${PORT}/ or http://127.0.0.1:${PORT} to access your website`,
   ),
 );

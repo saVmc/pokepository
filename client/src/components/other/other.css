@@ -1437,7 +1437,8 @@
 }
 
 .add-card__conditions,
-.add-card__binders {
+.add-card__binders,
+.add-binder__kinds {
   display: grid;
   gap: 0.45rem;
   margin: 0.8rem 0 0;
@@ -1445,7 +1446,8 @@
   list-style: none;
 }
 
-.add-card__conditions {
+.add-card__conditions,
+.add-binder__kinds {
   grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
 }
 
@@ -1542,13 +1544,15 @@
   pointer-events: none;
 }
 
-.add-card__search {
+.add-card__search,
+.add-binder__field {
   display: flex;
   gap: 0.45rem;
   margin: 0.8rem 0 0;
 }
 
-.add-card__search input {
+.add-card__search input,
+.add-binder__field input {
   flex: 1;
   min-width: 0;
   padding: 0.5rem 0.75rem;
@@ -1821,4 +1825,85 @@
   background: none;
   font: inherit;
   cursor: pointer;
+}
+
+.page__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.page__head .page__title {
+  margin: 0;
+}
+
+.add-binder__preview {
+  display: grid;
+  place-items: center;
+  padding: 0.4rem 0 1.4rem;
+  margin: 0.7rem 0 0;
+}
+
+.add-binder__colours {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.add-binder__colour {
+  width: 2rem;
+  height: 2rem;
+  border: 2px solid rgba(255, 255, 255, 0.18);
+  border-radius: 50%;
+  background: var(--binder-colour);
+  cursor: pointer;
+  transition:
+    border-color 180ms ease,
+    transform 180ms ease;
+}
+
+.add-binder__colour:hover {
+  transform: scale(1.1);
+}
+
+.add-binder__colour[aria-pressed="true"] {
+  border-color: var(--ink);
+  transform: scale(1.12);
+}
+
+.add-binder__kind {
+  display: block;
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--kind-colour) 35%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--kind-colour) 8%, rgba(18, 15, 28, 0.55));
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    border-color 180ms ease,
+    background-color 180ms ease,
+    color 180ms ease;
+}
+
+.add-binder__kind:hover {
+  border-color: color-mix(in srgb, var(--kind-colour) 65%, transparent);
+}
+
+.add-binder__kind[aria-pressed="true"] {
+  border-color: var(--kind-colour);
+  background: color-mix(in srgb, var(--kind-colour) 20%, rgba(18, 15, 28, 0.55));
+  color: var(--kind-colour);
+}
+
+.binder-star {
+  color: #ffd76a;
 }

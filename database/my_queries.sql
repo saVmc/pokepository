@@ -69,9 +69,9 @@
 --        (2, 'me02.5-262', 1, 'NM');
 
 -- ---------------------------------------------------------------------------
--- Currently working on wishlist support :D
+-- wishlist support :D
 -- ---------------------------------------------------------------------------
-SELECT binder_id, name, colour, symbol FROM binders ORDER BY binder_id;
+-- SELECT binder_id, name, colour, symbol FROM binders ORDER BY binder_id;
 
-ALTER TABLE binders ADD COLUMN kind TEXT NOT NULL DEFAULT 'collection';
-INSERT INTO binders (user_id, name, colour, symbol, kind) VALUES (1, 'Wants', '#8b769f', 'star', 'wishlist');
+-- ALTER TABLE binders ADD COLUMN kind TEXT NOT NULL DEFAULT 'collection';
+-- INSERT INTO binders (user_id, name, colour, symbol, kind) VALUES (1, 'Wants', '#8b769f', 'star', 'wishlist');

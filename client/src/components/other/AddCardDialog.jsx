@@ -275,7 +275,7 @@ export default function AddCardDialog({
       {status === "loading" && <p>Loading…</p>}
       {status === "empty" && (
         <p>
-          No {mode === "wishlist" ? "wishlist" : "collection"} binders yet —
+          No {mode === "wishlist" ? "wishlist" : "collection"} binders yet :C
           make one first.
         </p>
       )}

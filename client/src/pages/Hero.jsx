@@ -31,10 +31,10 @@ export default function Hero({ introSeen = false }) {
   };
 
   useEffect(() => {
-    if (!introSeen) return undefined;
     const runway = runwayRef.current;
     if (!runway) return undefined;
-    window.scrollTo(0, Math.max(0, runway.offsetHeight - window.innerHeight));
+    const end = Math.max(0, runway.offsetHeight - window.innerHeight);
+    window.scrollTo({ top: introSeen ? end : 0, behavior: "instant" });
     return undefined;
   }, [introSeen]);
 
@@ -120,8 +120,8 @@ export default function Hero({ introSeen = false }) {
               Every card you own, now in one place :D
             </p>
             <p className="hero__line hero__line--c">
-              Try it today, no login required. We won't steal your data, though,
-              we promise :)
+              Try it today, make a quick account. We won't steal your data,
+              though, we promise :)
             </p>
           </div>
           <div className="hero__cta">
