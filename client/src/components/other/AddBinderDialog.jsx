@@ -20,7 +20,6 @@ export default function AddBinderDialog({ open, onClose, onCreated }) {
   const [name, setName] = useState("");
   const [pick, setPick] = useState(COLOURS[4]);
   const [kind, setKind] = useState("collection");
-  const [madeId, setMadeId] = useState(null);
   const [status, setStatus] = useState("idle");
   const [error, setError] = useState("");
 
@@ -56,8 +55,8 @@ export default function AddBinderDialog({ open, onClose, onCreated }) {
           }),
       )
       .then((data) => {
-        setMadeId(data.binder_id);
-        setStatus("saved");
+        onCreated(data.binder_id);
+        close();
       })
       .catch((cause) => {
         setError(cause.message);
@@ -134,10 +133,7 @@ export default function AddBinderDialog({ open, onClose, onCreated }) {
     <dialog
       ref={dialog}
       className="add-dialog"
-      onClose={() => {
-        onClose();
-        if (status === "saved") onCreated(madeId);
-      }}
+      onClose={onClose}
       onClick={(event) => {
         if (event.target === dialog.current) close();
       }}
@@ -155,30 +151,20 @@ export default function AddBinderDialog({ open, onClose, onCreated }) {
         edgeSensitivity={50}
         colors={[pick.colour, "#c47ddd", "#6f5a9c"]}
       >
-        {status === "saved" ? (
-          <div className="add-card__done">
-            <h3>Made {trimmed}</h3>
-            <p>It is sitting in your collection now, go and fill it up!</p>
-            <button type="button" className="add-card__close" onClick={close}>
-              Done
-            </button>
-          </div>
-        ) : (
-          <Stepper
-            frame={false}
-            width={560}
-            theme="dark"
-            accentColor={pick.colour}
-            backButtonText="Back"
-            nextButtonText="Continue"
-            completeButtonText={status === "saving" ? "Making…" : "Make binder"}
-            disableStepIndicators
-            onFinalStepCompleted={submit}
-            nextButtonProps={trimmed ? {} : { disabled: true }}
-          >
-            {[nameStep, colourStep]}
-          </Stepper>
-        )}
+        <Stepper
+          frame={false}
+          width={560}
+          theme="dark"
+          accentColor={pick.colour}
+          backButtonText="Back"
+          nextButtonText="Continue"
+          completeButtonText={status === "saving" ? "Making…" : "Make binder"}
+          disableStepIndicators
+          onFinalStepCompleted={submit}
+          nextButtonProps={trimmed ? {} : { disabled: true }}
+        >
+          {[nameStep, colourStep]}
+        </Stepper>
 
         {status === "error" && (
           <p className="add-card__error" role="alert">

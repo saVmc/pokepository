@@ -15,8 +15,16 @@ export function searchCards(name, signal) {
   return request(`/cards?name=${encodeURIComponent(name)}`, signal);
 }
 
-export function getCard(id, signal) {
-  return request(`/cards/${encodeURIComponent(id)}`, signal);
+export async function getCard(id, signal) {
+  const card = await request(`/cards/${encodeURIComponent(id)}`, signal);
+  if (card.image) return card;
+
+  const stem = await fetch(`/api/card/${encodeURIComponent(id)}`, { signal })
+    .then((reply) => (reply.ok ? reply.json() : null))
+    .then((row) => row?.image_stem ?? null)
+    .catch(() => null);
+
+  return stem ? { ...card, image: stem } : card;
 }
 
 export async function getSeriesList(signal) {

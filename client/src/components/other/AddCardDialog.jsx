@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 
 import Stepper, { Step } from "../reactbits/stepper/Stepper";
 import BorderGlow from "../reactbits/borderglow/BorderGlow";
+import HoloCard from "../reactbits/holocard/HoloCard";
+import { foilFor } from "./cardFoil";
 import { cardImage } from "../../api/tcgdex";
 
 const CONDITIONS = [
@@ -46,6 +48,7 @@ export default function AddCardDialog({
   cardId,
   cardName,
   setName,
+  card,
 }) {
   const dialog = useRef(null);
   const navigate = useNavigate();
@@ -143,18 +146,19 @@ export default function AddCardDialog({
         if (!reply.ok) throw new Error(`Request failed (${reply.status})`);
         return reply.json();
       })
-      .then(() => setStatus("saved"))
+      .then(() => {
+        close();
+        if (binderId) navigate(`/binder/${binderId}`);
+      })
       .catch((cause) => {
         setError(cause.message);
         setStatus("error");
       });
   };
 
-  const chosen = binders.find((entry) => entry.binder_id === binderId);
   const names = [...new Set(hits.map((hit) => hit.name))];
   const printings = hits.filter((hit) => hit.name === pickedName);
   const shownName = mode === "quick" ? (picked?.name ?? pickedName) : cardName;
-  const shownSet = mode === "quick" ? picked?.set_name : setName;
 
   const canAdvance =
     (step === 1 && (mode !== "quick" || pickedName)) ||
@@ -247,25 +251,52 @@ export default function AddCardDialog({
     </Step>
   );
 
+  const previewStem = mode === "quick" ? picked?.image_stem : card?.image;
+  const previewArt = previewStem ? cardImage(previewStem) : null;
+  const previewFoil = foilFor((mode === "quick" ? picked : card) ?? {});
+
   const conditionStep = (
     <Step title="Condition" key="condition">
       <h3>What condition?</h3>
-      <p>Cmon be honest! No point in lying to yourself :]</p>
-      <ul className="add-card__conditions">
-        {CONDITIONS.map((entry) => (
-          <li key={entry.value}>
-            <button
-              type="button"
-              className="add-card__condition"
-              aria-pressed={entry.value === condition}
-              onClick={() => setCondition(entry.value)}
-            >
-              <strong>{entry.value}</strong>
-              <span>{entry.label}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
+      <div className="add-card__split">
+        <div className="add-card__split-art">
+          {previewArt ? (
+            <HoloCard
+              image={previewArt}
+              alt={shownName ?? ""}
+              width={180}
+              {...previewFoil}
+            />
+          ) : (
+            <img
+              className="add-card__split-back"
+              src="/card-back.webp"
+              alt=""
+              loading="lazy"
+              decoding="async"
+            />
+          )}
+        </div>
+
+        <div className="add-card__split-pick">
+          <p>Cmon be honest! No point in lying to yourself :]</p>
+          <ul className="add-card__conditions add-card__conditions--stack">
+            {CONDITIONS.map((entry) => (
+              <li key={entry.value}>
+                <button
+                  type="button"
+                  className="add-card__condition"
+                  aria-pressed={entry.value === condition}
+                  onClick={() => setCondition(entry.value)}
+                >
+                  <strong>{entry.value}</strong>
+                  <span>{entry.label}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
     </Step>
   );
 
@@ -305,10 +336,7 @@ export default function AddCardDialog({
     <dialog
       ref={dialog}
       className="add-dialog"
-      onClose={() => {
-        onClose();
-        if (status === "saved" && binderId) navigate(`/binder/${binderId}`);
-      }}
+      onClose={onClose}
       onClick={(event) => {
         if (event.target === dialog.current) close();
       }}
@@ -327,41 +355,25 @@ export default function AddCardDialog({
         edgeSensitivity={50}
         colors={[theme.accent, "#c47ddd", "#6f5a9c"]}
       >
-        {status === "saved" ? (
-          <div className="add-card__done">
-            <h3>
-              {theme.done} {chosen?.name.trim()}
-            </h3>
-            <p>
-              {shownName}
-              {shownSet ? ` (${shownSet})` : ""} is in your{" "}
-              {mode === "wishlist" ? "wants" : "binder"}.
-            </p>
-            <button type="button" className="add-card__close" onClick={close}>
-              Done
-            </button>
-          </div>
-        ) : (
-          <Stepper
-            frame={false}
-            width={560}
-            theme="dark"
-            accentColor={theme.accent}
-            backButtonText="Back"
-            nextButtonText="Continue"
-            completeButtonText={theme.verb}
-            disableStepIndicators
-            step={step}
-            onStepChange={(next) => setStep(Math.max(next, locked + 1))}
-            onFinalStepCompleted={submit}
-            nextButtonProps={canAdvance ? {} : { disabled: true }}
-            backButtonProps={
-              step <= locked + 1 ? { className: "add-card__back-off" } : {}
-            }
-          >
-            {[pokemonStep, expansionStep, conditionStep, binderStep]}
-          </Stepper>
-        )}
+        <Stepper
+          frame={false}
+          width={560}
+          theme="dark"
+          accentColor={theme.accent}
+          backButtonText="Back"
+          nextButtonText="Continue"
+          completeButtonText={theme.verb}
+          disableStepIndicators
+          step={step}
+          onStepChange={(next) => setStep(Math.max(next, locked + 1))}
+          onFinalStepCompleted={submit}
+          nextButtonProps={canAdvance ? {} : { disabled: true }}
+          backButtonProps={
+            step <= locked + 1 ? { className: "add-card__back-off" } : {}
+          }
+        >
+          {[pokemonStep, expansionStep, conditionStep, binderStep]}
+        </Stepper>
 
         {status === "error" && (
           <p className="add-card__error" role="alert">

@@ -36,7 +36,7 @@ function CardStack() {
   );
 }
 
-export default function AddCard({ cardId, cardName, setName }) {
+export default function AddCard({ cardId, cardName, setName, card }) {
   const [mode, setMode] = useState(null);
 
   return (
@@ -69,6 +69,7 @@ export default function AddCard({ cardId, cardName, setName }) {
         cardId={cardId}
         cardName={cardName}
         setName={setName}
+        card={card}
       />
     </>
   );

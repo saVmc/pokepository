@@ -1507,30 +1507,6 @@
   opacity: 0.68;
 }
 
-.add-card__done {
-  padding: 2rem 1.75rem;
-  text-align: center;
-}
-
-.add-card__done h3 {
-  margin: 0 0 0.4rem;
-}
-
-.add-card__done p {
-  margin: 0 0 1.4rem;
-  opacity: 0.72;
-}
-
-.add-card__close {
-  padding: 0.55rem 1.6rem;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.1);
-  color: var(--ink);
-  font: inherit;
-  cursor: pointer;
-}
-
 .add-card__error {
   margin: 0;
   padding: 0 1.75rem 1.25rem;
@@ -1906,4 +1882,91 @@
 
 .binder-star {
   color: #ffd76a;
+}
+
+.binder-tile {
+  position: relative;
+}
+
+.binder-tile__remove,
+.art-tile__remove {
+  position: absolute;
+  top: 0.35rem;
+  right: 0.35rem;
+  z-index: 3;
+  padding: 0.25rem 0.6rem;
+  border: 1px solid rgba(255, 107, 107, 0.55);
+  border-radius: 999px;
+  background: rgba(35, 16, 24, 0.9);
+  color: #ff9d9d;
+  font: inherit;
+  font-size: 0.7rem;
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease;
+}
+
+.binder-tile__remove:hover,
+.art-tile__remove:hover {
+  background: rgba(255, 107, 107, 0.25);
+}
+
+.binder-tile__remove.is-asking,
+.art-tile__remove.is-asking {
+  border-color: #ff6b6b;
+  background: #ff6b6b;
+  color: #231018;
+  font-weight: 700;
+}
+
+.art-tile__slot {
+  position: relative;
+}
+
+.add-card__split {
+  display: grid;
+  grid-template-columns: minmax(0, 11rem) minmax(0, 1fr);
+  align-items: start;
+  gap: 1.1rem;
+  margin-top: 0.8rem;
+}
+
+.add-card__split-art {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+}
+
+.add-card__split-back {
+  width: 100%;
+  max-width: 11rem;
+  height: auto;
+  border-radius: 10px;
+}
+
+.add-card__split-pick p {
+  margin: 0;
+}
+
+.add-card__conditions--stack {
+  grid-template-columns: 1fr;
+}
+
+@media (max-width: 34rem) {
+  .add-card__split {
+    grid-template-columns: 1fr;
+  }
+
+  .add-card__split-art {
+    display: none;
+  }
+}
+
+.binder-header__buttons {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-left: auto;
+  flex-wrap: wrap;
 }

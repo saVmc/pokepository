@@ -24,19 +24,28 @@ function Face({ card }) {
           decoding="async"
         />
       )}
-      {card.count > 1 && (
-        <span className="art-tile__count">×{card.count}</span>
-      )}
+      {card.count > 1 && <span className="art-tile__count">×{card.count}</span>}
       <span className="art-tile__name">{card.name}</span>
       <span className="art-tile__id">{card.id}</span>
     </>
   );
 }
 
-function Tile({ card, onSelect }) {
+function Tile({ card, onSelect, remove }) {
+  const badge = remove && (
+    <button
+      type="button"
+      className={`art-tile__remove${remove.asking ? " is-asking" : ""}`}
+      onClick={() => (remove.asking ? remove.onRemove() : remove.onAsk())}
+    >
+      {remove.asking ? "Sure?" : "Remove"}
+    </button>
+  );
+
   if (onSelect) {
     return (
-      <li>
+      <li className="art-tile__slot">
+        {badge}
         <button
           type="button"
           className="art-tile"
@@ -49,7 +58,8 @@ function Tile({ card, onSelect }) {
   }
 
   return (
-    <li>
+    <li className="art-tile__slot">
+      {badge}
       <Link to={`/card/${card.id}`} className="art-tile">
         <Face card={card} />
       </Link>
@@ -57,11 +67,26 @@ function Tile({ card, onSelect }) {
   );
 }
 
-export default function CardArtGrid({ cards, onSelect }) {
-  if (!cards || cards.length === 0) {
-    return <p className="card-search__status">No cards to show.</p>;
-  }
+export default function CardArtGrid({
+  cards,
+  onSelect,
+  removing = false,
+  asking = null,
+  onAsk,
+  onRemove,
+}) {
+  const removeFor = (card) =>
+    removing
+      ? {
+          asking: asking === card.id,
+          onAsk: () => onAsk(card.id),
+          onRemove: () => onRemove(card.id),
+        }
+      : null;
 
+  if (!cards || cards.length === 0) {
+    return <p className="card-search__status">Aw, there's nothing here!</p>;
+  }
   const scanned = cards.filter((card) => card.image);
   const unscanned = cards.filter((card) => !card.image);
 
@@ -70,7 +95,12 @@ export default function CardArtGrid({ cards, onSelect }) {
       {scanned.length > 0 && (
         <ul className="art-grid">
           {scanned.map((card) => (
-            <Tile key={card.id} card={card} onSelect={onSelect} />
+            <Tile
+              key={card.id}
+              card={card}
+              onSelect={onSelect}
+              remove={removeFor(card)}
+            />
           ))}
         </ul>
       )}
@@ -83,7 +113,12 @@ export default function CardArtGrid({ cards, onSelect }) {
           </summary>
           <ul className="art-grid art-grid--muted">
             {unscanned.map((card) => (
-              <Tile key={card.id} card={card} onSelect={onSelect} />
+              <Tile
+                key={card.id}
+                card={card}
+                onSelect={onSelect}
+                remove={removeFor(card)}
+              />
             ))}
           </ul>
         </details>

@@ -130,7 +130,12 @@ export default function CardStats({ id, onTypes }) {
             </p>
           )}
 
-          <AddCard cardId={card.id} cardName={card.name} setName={card.set?.name} />
+          <AddCard
+            cardId={card.id}
+            cardName={card.name}
+            setName={card.set?.name}
+            card={card}
+          />
 
           {card.dexId?.length > 0 && (
             <ul className="dex-chips">

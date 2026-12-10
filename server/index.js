@@ -13,7 +13,8 @@ app.use(express.json({ limit: "1mb" }));
 app.use(express.static(CLIENT_DIST));
 
 const SESSION_COOKIE = "pokepository_session";
-const SESSION_SECRET = process.env.SESSION_SECRET ?? "pokepository-dev-only-secret";
+const SESSION_SECRET =
+  process.env.SESSION_SECRET ?? "pokepository-dev-only-secret";
 const SESSION_MAX_AGE = 30 * 24 * 60 * 60 * 1000;
 const SCRYPT_BYTES = 64;
 const USERNAME_SHAPE = /^[a-z0-9_]{3,20}$/i;
@@ -237,10 +238,7 @@ app.get("/api/facets", (request, response) => {
     ORDER BY count DESC`;
 
   const queries = {
-    types: facetSql(
-      "ct.type",
-      "JOIN card_types ct ON ct.card_id = c.card_id",
-    ),
+    types: facetSql("ct.type", "JOIN card_types ct ON ct.card_id = c.card_id"),
     rarities: facetSql("c.rarity"),
     eras: facetSql("se.name"),
     stages: facetSql("c.stage"),
@@ -294,7 +292,8 @@ app.get("/api/card/:id", (request, response) => {
     (error, row) => {
       if (error) response.status(500).json({ error: error.message });
       else if (!row) response.status(404).json({ error: "Card not found" });
-      else response.json({ ...row, types: row.types ? row.types.split(",") : [] });
+      else
+        response.json({ ...row, types: row.types ? row.types.split(",") : [] });
     },
   );
 });
@@ -366,6 +365,80 @@ app.get("/api/binders", requireUser, (request, response) => {
   });
 });
 
+app.delete("/api/binders/:id", requireUser, (request, response) => {
+  const binderId = Number(request.params.id);
+  if (!Number.isInteger(binderId)) {
+    response.status(400).json({ error: "Bad binder id" });
+    return;
+  }
+
+  db.get(
+    "SELECT binder_id FROM binders WHERE binder_id = ? AND user_id = ?",
+    [binderId, request.userId],
+    (findError, binder) => {
+      if (findError) {
+        response.status(500).json({ error: findError.message });
+        return;
+      }
+      if (!binder) {
+        response.status(404).json({ error: "No such binder" });
+        return;
+      }
+
+      db.run(
+        "DELETE FROM binder_cards WHERE binder_id = ?",
+        [binderId],
+        function cleared(cardsError) {
+          if (cardsError) {
+            response.status(500).json({ error: cardsError.message });
+            return;
+          }
+          const dropped = this.changes;
+          db.run(
+            "DELETE FROM binders WHERE binder_id = ? AND user_id = ?",
+            [binderId, request.userId],
+            (binderError) => {
+              if (binderError) {
+                response.status(500).json({ error: binderError.message });
+              } else {
+                response.json({ binder_id: binderId, cards_removed: dropped });
+              }
+            },
+          );
+        },
+      );
+    },
+  );
+});
+
+app.delete("/api/binder-cards", requireUser, (request, response) => {
+  const binderId = Number(request.body?.binder_id);
+  const cardId = String(request.body?.card_id ?? "");
+  const condition = request.body?.condition;
+  const onlyOne = condition !== undefined && condition !== null;
+
+  if (!Number.isInteger(binderId) || !cardId) {
+    response.status(400).json({ error: "binder_id and card_id are required" });
+    return;
+  }
+
+  const sql = `DELETE FROM binder_cards
+                WHERE binder_id = ? AND card_id = ?
+                  ${onlyOne ? "AND condition = ?" : ""}
+                  AND EXISTS (SELECT 1 FROM binders
+                               WHERE binder_id = ? AND user_id = ?)`;
+  const params = onlyOne
+    ? [binderId, cardId, condition, binderId, request.userId]
+    : [binderId, cardId, binderId, request.userId];
+
+  db.run(sql, params, function removed(error) {
+    if (error) response.status(500).json({ error: error.message });
+    else if (this.changes === 0) {
+      response.status(404).json({ error: "That card is not in the binder" });
+    } else response.json({ removed: this.changes });
+  });
+});
+
 const COLOUR_SHAPE = /^#[0-9a-f]{6}$/i;
 
 app.post("/api/binders", requireUser, (request, response) => {
@@ -426,10 +499,14 @@ app.get("/api/stats", requireUser, async (request, response) => {
     );
 
     const recent = await rows(
-      `SELECT c.card_id, c.name, c.image_stem, MAX(bc.added_at) AS added_at
+      `SELECT c.card_id, c.name, c.image_stem, c.local_id,
+              bc.binder_id,
+              s.set_id, s.name AS set_name, s.logo AS set_logo,
+              MAX(bc.added_at) AS added_at
          FROM binder_cards bc
          JOIN binders b ON b.binder_id = bc.binder_id
          JOIN cards c ON c.card_id = bc.card_id
+         JOIN sets s ON s.set_id = c.set_id
         WHERE b.user_id = ? AND b.kind = 'collection'
           AND c.image_stem IS NOT NULL
         GROUP BY c.card_id
@@ -445,8 +522,7 @@ app.get("/api/stats", requireUser, async (request, response) => {
          JOIN card_types ct ON ct.card_id = bc.card_id
         WHERE b.user_id = ? AND b.kind = 'collection'
         GROUP BY ct.type
-        ORDER BY owned DESC, ct.type
-        LIMIT 6`,
+        ORDER BY owned DESC, ct.type`,
       [me],
     );
 
@@ -502,7 +578,9 @@ app.patch("/api/account", requireUser, (request, response) => {
   const avatar = request.body?.avatar ?? null;
 
   if (displayName.length < 1 || displayName.length > 40) {
-    response.status(400).json({ error: "Display names are 1 to 40 characters" });
+    response
+      .status(400)
+      .json({ error: "Display names are 1 to 40 characters" });
     return;
   }
   if (avatar !== null && !AVATAR_SHAPE.test(String(avatar))) {
@@ -522,7 +600,8 @@ app.patch("/api/account", requireUser, (request, response) => {
         "SELECT user_id, username, display_name, avatar FROM users WHERE user_id = ?",
         [request.userId],
         (readError, user) => {
-          if (readError) response.status(500).json({ error: readError.message });
+          if (readError)
+            response.status(500).json({ error: readError.message });
           else response.json({ user });
         },
       );
@@ -615,7 +694,14 @@ app.post("/api/binder-cards", requireUser, (request, response) => {
         ON CONFLICT (binder_id, card_id, condition)
         DO UPDATE SET quantity = binder_cards.quantity + 1`;
 
-  const params = [binderId, cardId, condition, binderId, request.userId, cardId];
+  const params = [
+    binderId,
+    cardId,
+    condition,
+    binderId,
+    request.userId,
+    cardId,
+  ];
 
   db.run(sql, params, function (error) {
     if (error) {
@@ -632,7 +718,10 @@ app.post("/api/binder-cards", requireUser, (request, response) => {
       [binderId, cardId, condition],
       (readError, row) => {
         if (readError) response.status(500).json({ error: readError.message });
-        else response.status(201).json({ ...row, binder_id: binderId, card_id: cardId });
+        else
+          response
+            .status(201)
+            .json({ ...row, binder_id: binderId, card_id: cardId });
       },
     );
   });
@@ -651,7 +740,9 @@ app.post("/api/signup", (request, response) => {
     return;
   }
   if (password.length < 8) {
-    response.status(400).json({ error: "Passwords need at least 8 characters" });
+    response
+      .status(400)
+      .json({ error: "Passwords need at least 8 characters" });
     return;
   }
   if (avatar !== null && !AVATAR_SHAPE.test(String(avatar))) {

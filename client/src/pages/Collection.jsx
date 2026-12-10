@@ -7,7 +7,7 @@ import AddBinderDialog from "../components/other/AddBinderDialog";
 import { cardImage } from "../api/tcgdex";
 import "../components/other/other.css";
 
-function BinderTile({ binder }) {
+function BinderTile({ binder, removing, asking, onAsk, onRemove }) {
   const navigate = useNavigate();
   const to = `/binder/${binder.binder_id}`;
 
@@ -19,6 +19,16 @@ function BinderTile({ binder }) {
 
   return (
     <li className="binder-tile">
+      {removing && (
+        <button
+          type="button"
+          className={`binder-tile__remove${asking ? " is-asking" : ""}`}
+          onClick={() => (asking ? onRemove() : onAsk())}
+        >
+          {asking ? `Delete ${binder.total_cards} cards?` : "Remove"}
+        </button>
+      )}
+
       <div className="binder-tile__folder" onClick={() => navigate(to)}>
         <Folder
           mode="book"
@@ -53,12 +63,25 @@ export default function Collection() {
   const [result, setResult] = useState({ status: "loading" });
   const [adding, setAdding] = useState(false);
   const [made, setMade] = useState(0);
+  const [removing, setRemoving] = useState(false);
+  const [asking, setAsking] = useState(null);
+
+  const removeBinder = (binderId) => {
+    fetch(`/api/binders/${binderId}`, { method: "DELETE" })
+      .then((reply) => {
+        if (!reply.ok) throw new Error(`Request failed (${reply.status})`);
+        setAsking(null);
+        setMade((count) => count + 1);
+      })
+      .catch(() => setAsking(null));
+  };
 
   useEffect(() => {
     const controller = new AbortController();
     fetch("/api/binders", { signal: controller.signal })
       .then((response) => {
-        if (!response.ok) throw new Error(`Request failed (${response.status})`);
+        if (!response.ok)
+          throw new Error(`Request failed (${response.status})`);
         return response.json();
       })
       .then((data) => setResult({ status: "done", data }))
@@ -73,15 +96,15 @@ export default function Collection() {
     <SpecularButton
       size="sm"
       radius={14}
-      tint="#a35ecf"
+      tint="#48d54a"
       tintOpacity={0.06}
       textColor="#f5f5f5"
-      lineColor="#c47ddd"
-      baseColor="#5b4b6b"
+      lineColor="#62d73f"
+      baseColor="#546b4b"
       proximity={200}
       onClick={() => setAdding(true)}
     >
-      New binder
+      Add
     </SpecularButton>
   );
 
@@ -89,7 +112,25 @@ export default function Collection() {
     <main className="page">
       <div className="page__head">
         <h1 className="page__title">Collection</h1>
-        {newBinderButton}
+        <div className="page__head-buttons">
+          {newBinderButton}
+          <SpecularButton
+            size="sm"
+            radius={14}
+            tint="#d54a4a"
+            tintOpacity={0.06}
+            textColor="#f5f5f5"
+            lineColor="#d73f3f"
+            baseColor="#6b4b4b"
+            proximity={200}
+            onClick={() => {
+              setRemoving((on) => !on);
+              setAsking(null);
+            }}
+          >
+            Remove
+          </SpecularButton>
+        </div>
       </div>
 
       {result.status === "loading" && (
@@ -109,7 +150,14 @@ export default function Collection() {
       {result.status === "done" && result.data.length > 0 && (
         <ul className="binder-grid">
           {result.data.map((binder) => (
-            <BinderTile key={binder.binder_id} binder={binder} />
+            <BinderTile
+              key={binder.binder_id}
+              binder={binder}
+              removing={removing}
+              asking={asking === binder.binder_id}
+              onAsk={() => setAsking(binder.binder_id)}
+              onRemove={() => removeBinder(binder.binder_id)}
+            />
           ))}
         </ul>
       )}
