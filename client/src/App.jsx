@@ -17,7 +17,7 @@ import Series from "./pages/Series";
 import Pokemon from "./pages/Pokemon";
 import Collection from "./pages/Collection";
 import Binder from "./pages/Binder";
-import Welcome, { WELCOMED_KEY } from "./pages/Welcome";
+import Welcome from "./pages/Welcome";
 import Account from "./pages/Account";
 import { AccountContext, useAccount } from "./account";
 
@@ -69,18 +69,6 @@ function SiteBackground({ show }) {
 }
 
 
-function hasBeenWelcomed() {
-  try {
-    return localStorage.getItem(WELCOMED_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
-function Landing({ introSeen }) {
-  if (!hasBeenWelcomed()) return <Navigate to="/welcome" replace />;
-  return <Hero introSeen={introSeen} />;
-}
 
 function RequireAccount({ children }) {
   const { user, ready } = useAccount();
@@ -146,7 +134,7 @@ function App() {
         <SiteNav />
 
         <Routes>
-          <Route path="/" element={<Landing introSeen={introSeen} />} />
+          <Route path="/" element={<Hero introSeen={introSeen} />} />
           <Route path="/welcome" element={<Welcome />} />
           <Route path="/home" element={<Home />} />
           <Route path="/browse" element={<Browse />} />
