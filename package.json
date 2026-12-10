@@ -9,7 +9,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "lint": "eslint client",
-    "start": "node --watch server/index.js",
+    "start": "node server/index.js",
+    "dev:server": "node --watch server/index.js",
     "seed": "node scripts/seed-database.js",
     "seed:schema": "node scripts/seed-database.js --schema-only",
     "seed:dex": "node scripts/seed-database.js --dex"

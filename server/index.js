@@ -13,6 +13,7 @@ app.use(express.json({ limit: "1mb" }));
 app.use(express.static(CLIENT_DIST));
 
 const SESSION_COOKIE = "pokepository_session";
+const IN_PRODUCTION = process.env.NODE_ENV === "production";
 const SESSION_SECRET =
   process.env.SESSION_SECRET ?? "pokepository-dev-only-secret";
 const SESSION_MAX_AGE = 30 * 24 * 60 * 60 * 1000;
@@ -81,6 +82,7 @@ function sendSession(response, user, status) {
     .cookie(SESSION_COOKIE, signSession(user.user_id), {
       httpOnly: true,
       sameSite: "lax",
+      secure: IN_PRODUCTION,
       maxAge: SESSION_MAX_AGE,
     })
     .status(status)
@@ -799,7 +801,13 @@ app.post("/api/login", (request, response) => {
 });
 
 app.post("/api/logout", (request, response) => {
-  response.clearCookie(SESSION_COOKIE).json({ signed_out: true });
+  response
+    .clearCookie(SESSION_COOKIE, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: IN_PRODUCTION,
+    })
+    .json({ signed_out: true });
 });
 
 app.get("/api/me", (request, response) => {
