@@ -70,6 +70,24 @@ function SiteBackground({ show }) {
 
 
 
+async function warmCache() {
+  if (!navigator.onLine) return;
+  await fetch("/api/stats").catch(() => {});
+  const binders = await fetch("/api/binders")
+    .then((response) => (response.ok ? response.json() : []))
+    .catch(() => []);
+  for (const binder of binders) {
+    const full = await fetch(`/api/binder/${binder.binder_id}`)
+      .then((response) => (response.ok ? response.json() : null))
+      .catch(() => null);
+    for (const card of full?.cards ?? []) {
+      if (!card.image_stem) continue;
+      await fetch(`${card.image_stem}/low.webp`).catch(() => {});
+      await fetch(`${card.image_stem}/high.png`).catch(() => {});
+    }
+  }
+}
+
 function RequireAccount({ children }) {
   const { user, ready } = useAccount();
 
@@ -107,6 +125,7 @@ function App() {
         if (!alive) return;
         setUser(data.user);
         setReady(true);
+        if (data.user) warmCache();
       })
       .catch(() => {
         if (alive) setReady(true);

@@ -50,7 +50,7 @@ export default defineConfig({
             urlPattern: ({ url, sameOrigin }) =>
               sameOrigin &&
               url.pathname.startsWith("/api/") &&
-              !["/api/me", "/api/logout"].includes(url.pathname),
+              url.pathname !== "/api/logout",
             handler: "NetworkFirst",
             options: {
               cacheName: "api",

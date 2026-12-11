@@ -30,8 +30,18 @@ export default function SiteNav() {
     return null;
   }
 
+  const forgetCachedSession = async () => {
+    if (!("caches" in window)) return;
+    const names = await caches.keys();
+    await Promise.all(
+      names.map((name) => caches.open(name).then((cache) => cache.delete("/api/me"))),
+    );
+  };
+
   const signOut = () => {
     fetch("/api/logout", { method: "POST" })
+      .catch(() => {})
+      .then(forgetCachedSession)
       .catch(() => {})
       .finally(() => {
         setUser(null);
