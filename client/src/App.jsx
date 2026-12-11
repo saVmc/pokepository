@@ -8,6 +8,7 @@ import {
 } from "react-router-dom";
 import Particles from "./components/reactbits/particles/Particles";
 import SiteNav from "./components/SiteNav";
+import OfflineBanner from "./components/other/OfflineBanner";
 import Hero from "./pages/Hero";
 import Home from "./pages/Home";
 import Browse from "./pages/Browse";
@@ -151,6 +152,8 @@ function App() {
         <SiteBackground show={showStars} />
 
         <SiteNav />
+
+        <OfflineBanner />
 
         <Routes>
           <Route path="/" element={<Hero introSeen={introSeen} />} />

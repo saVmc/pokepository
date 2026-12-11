@@ -1970,3 +1970,140 @@
   margin-left: auto;
   flex-wrap: wrap;
 }
+
+.offline {
+  position: fixed;
+  left: 50%;
+  bottom: 1.25rem;
+  z-index: 60;
+  transform: translateX(-50%);
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  width: min(34rem, calc(100vw - 2rem));
+  padding: 0.7rem 2.75rem 0.7rem 1rem;
+  border: 1px solid rgba(255, 183, 77, 0.35);
+  border-radius: 0.85rem;
+  background:
+    linear-gradient(
+      to right,
+      rgba(255, 183, 77, 0.16),
+      rgba(255, 138, 101, 0.1)
+    ),
+    rgba(16, 12, 24, 0.92);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(8px);
+  animation: offline-rise 0.28s ease-out;
+}
+
+@keyframes offline-rise {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 0.6rem);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+.offline__grid {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  color: rgba(255, 183, 77, 0.18);
+  pointer-events: none;
+  mask-image: linear-gradient(to right, black, transparent 70%);
+}
+
+.offline__text {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin-right: auto;
+}
+
+.offline__text p {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.35;
+  color: var(--ink);
+}
+
+.offline__text strong {
+  color: #ffc46b;
+}
+
+.offline__badge {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 1.9rem;
+  height: 1.9rem;
+  border: 1px solid rgba(255, 183, 77, 0.4);
+  border-radius: 999px;
+  background: rgba(255, 183, 77, 0.12);
+}
+
+.offline__icon {
+  width: 1rem;
+  height: 1rem;
+  color: #ffc46b;
+}
+
+.offline__retry {
+  flex-shrink: 0;
+  padding: 0.3rem 0.75rem;
+  border: 1px solid rgba(255, 183, 77, 0.45);
+  border-radius: 0.5rem;
+  background: transparent;
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--ink);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.offline__retry:hover {
+  background: rgba(255, 183, 77, 0.14);
+}
+
+.offline__close {
+  position: absolute;
+  top: 50%;
+  right: 0.6rem;
+  display: grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  padding: 0;
+  transform: translateY(-50%);
+  border: 0;
+  border-radius: 0.4rem;
+  background: transparent;
+  color: rgba(255, 196, 107, 0.75);
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.offline__close:hover {
+  color: #ffc46b;
+}
+
+.offline__close svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+@media (max-width: 30rem) {
+  .offline {
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+
+  .offline__badge {
+    display: none;
+  }
+}
