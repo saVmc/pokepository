@@ -50,6 +50,8 @@ It is reccomended you make a new account. Follow the user flow of the site, make
 PORT=5050 npm start
 ```
 
+Alternatively, you can visit [Pokepository on Render](pokepository.onrender.com/) and try it all there. Note there may be a spin-up time, and please do not input sensitive information. crypto.js will do its best to hash it, but I am not liable for any breaches or lost data.
+
 **To install it as an app**, open the site in Chrome or Edge and use the install icon in the address bar. This is how to test any offline functionality described in later sections (such as 4.0)
 
 If you run into any issues don't hesitate to contact me :]
@@ -335,7 +337,7 @@ Pokepository lets a user browse a catalogue of Pokemon TCG cards and organise th
 #### High-level Test Scenarios
 
 | Scenario ID    | Testing Type  | Description / Expected Result                                                                                                                                                                                                           |
-| :------------- | :------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --- |
+| :------------- | :------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **TS_UX_01**   | UX            | At the narrowest breakpoint for my project (540px, i believe) the layout should hold with no horizontal scrolling and no overlapping elements causing some functionality unusable.                                                      |
 | **TS_UX_02**   | UX            | A first time user completes sign-up, creates a binder and adds a card without needing to be told how                                                                                                                                    |
 | **TS_A11Y_01** | Accessibility | Every interactive control in the 'add-card' process is reachable with Tab and Enter. The narrator also follows each tabbed element and reads it accordingly.                                                                            |
@@ -344,7 +346,7 @@ Pokepository lets a user browse a catalogue of Pokemon TCG cards and organise th
 | **TS_VOL_01**  | Volume        | The Browse page renders against the full 21,432 card catalogue without freezing, dropping frames or causing a noticable impact on performance                                                                                           |
 | **TS_VOL_02**  | Volume        | A search that matches 230 cards only displays 60 with its results capped.                                                                                                                                                               |
 | **TS_FUNC_01** | Functional    | A new user can create an account with a username and password .                                                                                                                                                                         |
-| **TS_FUNC_02** | Functional    | A card added to a binder with a chosen conditions is still there after a full page reload, and the DevTools panel shows an actual service worker with a valid manifest and populated cache.                                             |     |
+| **TS_FUNC_02** | Functional    | A card added to a binder with a chosen conditions is still there after a full page reload, and the DevTools panel shows an actual service worker with a valid manifest and populated cache.                                             |
 
 #### Exit Criteria
 
@@ -414,19 +416,17 @@ In my test plan I said accessibility would be measured against **WCAG 2.1 Level 
 
 **WCAG** is the Web Content Accessibility Guidelines, published by the W3C, the same body behind the HTML and CSS specifications. In 2018 Version 2.1 was released and added seventeen criteria to version 2.0, mostly covering mobile and low vision, which were not major concerns when 2.0 was written in 2008.
 
-The standard focuses on four principles, remembered as **POUR**. Content must be **Perceivable**, so users can take it in. It must be **Operable**, so users can work the interface, which is where keyboard access plays its part. It must be **Understandable**, so both the content and the behaviour should not surprise people. And it must be **Robust**, so it keeps working across browsers and, importantly, assistive technologies. Beneath those there are some guidelines, and beneath those AGAIN sit the **success criteria**, which are there to be judged true or false.
+The standard focuses on four principles, remembered as **POUR**. Content must be **Perceivable**, so users can take it in, **Operable**, so users can work the interface, which is where keyboard access plays its part. It must also be **Understandable**, so both the content and the behaviour should not surprise people. And it must be **Robust**, so it keeps working across browsers and, importantly, assistive technologies. Beneath those there are some guidelines, and beneath those AGAIN sit the **success criteria**, which are there to be judged true or false.
 
 Each criterion carries one of three levels, being the A/AA/AAA levels:
 
 - **Level A** 25 criteria. The minimum. Failing one usually means somebody cannot use the page at all.
-- **Level AA** adds 13 more, for 38 total. This is the level almost every law and government standard points at, and is basically the 'gold standard' for web accessibility.
+- **Level AA** adds 13 more, for 38 total. This is the level almost every law and government standard reference, and is basically the 'gold standard' for web accessibility.
 - **Level AAA** adds 24 more, for 62. The W3C state THEMSELVES that AAA is essentially not achievable for all content, so in no way is it a realistic target for me.
 
-The levels are **cumulative**, as stated, so passing level AAmeans satisfying every Level A criterion as well as every AA one.
+The levels are **cumulative**, as stated, so passing level AA means satisfying every Level A criterion as well as every AA one.
 In Australia the **Disability Discrimination Act 1992** makes discrimination in the provision of services unlawful, and this has been accepted as extending to websites. The Australian Government's **Digital Service Standard** is more explicit than this, with criterion 9 actually requiring WCAG 2.1 Level AA. The guide linked on Classroom is American and cites sections that do not apply here, though it discusses the same standards generally.
-
 Not sure if it's the spot to mention, but I did run some Lighthouse reports and my development site scored a perfect 100 for accessibility. The main reports on two big browsers are linked in the working-public/readme-resources if you want to have a look!
-
 With that out the way, let's get on with the testing.
 
 **TS_A11Y_01 - Every interactive control in the 'add-card' process is reachable with Tab and Enter. The narrator also follows each tabbed element and reads it accordingly.**
