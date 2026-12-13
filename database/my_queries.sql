@@ -75,3 +75,87 @@
 
 -- ALTER TABLE binders ADD COLUMN kind TEXT NOT NULL DEFAULT 'collection';
 -- INSERT INTO binders (user_id, name, colour, symbol, kind) VALUES (1, 'Wants', '#8b769f', 'star', 'wishlist');
+
+-- ---------------------------------------------------------------------------
+-- collection of some freesh stats for the home page 
+-- sample output below is from data_source.db for user_id = 1 (farley)!
+-- ---------------------------------------------------------------------------
+
+-- SELECT (SELECT COUNT(*) FROM binders WHERE user_id = 1) AS binders,
+--        (SELECT COALESCE(SUM(bc.quantity), 0)
+--           FROM binder_cards bc
+--           JOIN binders b ON b.binder_id = bc.binder_id
+--          WHERE b.user_id = 1 AND b.kind = 'collection') AS cards,
+--        (SELECT COUNT(DISTINCT bc.card_id)
+--           FROM binder_cards bc
+--           JOIN binders b ON b.binder_id = bc.binder_id
+--          WHERE b.user_id = 1 AND b.kind = 'collection') AS unique_cards,
+--        (SELECT COUNT(DISTINCT bc.card_id)
+--           FROM binder_cards bc
+--           JOIN binders b ON b.binder_id = bc.binder_id
+--          WHERE b.user_id = 1 AND b.kind = 'wishlist') AS wishlist;
+
+-- Output:
+--
+-- binders  cards  unique_cards  wishlist
+-- 4        26     18            7
+--
+-- The 'by type' thingo
+--
+-- SELECT ct.type, COUNT(DISTINCT bc.card_id) AS owned
+--   FROM binder_cards bc
+--   JOIN binders b ON b.binder_id = bc.binder_id
+--   JOIN card_types ct ON ct.card_id = bc.card_id
+--  WHERE b.user_id = 1 AND b.kind = 'collection'
+--  GROUP BY ct.type
+--  ORDER BY owned DESC, ct.type;
+--
+-- Output:
+--
+-- type        owned
+-- Grass       5
+-- Fire        3
+-- Lightning   3
+-- Colorless   2
+-- Darkness    2
+
+-- Most-owned cards!
+--
+-- SELECT c.name, SUM(bc.quantity) AS copies
+--   FROM binder_cards bc
+--   JOIN binders b ON b.binder_id = bc.binder_id
+--   JOIN cards c ON c.card_id = bc.card_id
+--  WHERE b.user_id = 1 AND b.kind = 'collection'
+--  GROUP BY c.name
+--  ORDER BY copies DESC, c.name
+--  LIMIT 5;
+--
+-- Output:
+--
+-- name         copies
+-- Ceruledge    4
+-- Pikachu      4
+-- Bulbasaur    3
+-- N's PP Up    2
+-- Venusaur     2
+
+-- Rarity breakdown!!
+--
+-- SELECT COALESCE(c.rarity, 'Unrecorded') AS rarity,
+--        COUNT(DISTINCT bc.card_id) AS owned
+--   FROM binder_cards bc
+--   JOIN binders b ON b.binder_id = bc.binder_id
+--   JOIN cards c ON c.card_id = bc.card_id
+--  WHERE b.user_id = 1 AND b.kind = 'collection'
+--  GROUP BY rarity
+--  ORDER BY owned DESC;
+--
+-- Output:
+--
+-- rarity              owned
+-- Illustration rare   5
+-- Uncommon            3
+-- Rare                3
+-- Common              3
+-- Ultra Rare          2
+-- Promo               1

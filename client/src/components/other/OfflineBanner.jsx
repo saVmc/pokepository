@@ -1,5 +1,7 @@
 import { useEffect, useId, useState } from "react";
 
+const PROBE_MS = 5000;
+
 function Grid({ cellSize = 13, strokeWidth = 1, patternOffset = [0, -1] }) {
   const id = useId().replace(/:/g, "");
 
@@ -57,17 +59,36 @@ export default function OfflineBanner() {
   const [hidden, setHidden] = useState(false);
 
   useEffect(() => {
-    const goneOffline = () => {
-      setOffline(true);
-      setHidden(false);
+    let alive = true;
+
+    const report = (isOffline) => {
+      if (!alive) return;
+      setOffline(isOffline);
+      if (isOffline) setHidden(false);
     };
-    const backOnline = () => setOffline(false);
+
+    const probe = async () => {
+      if (document.hidden) return;
+      try {
+        await fetch("/api/me", { method: "HEAD", cache: "no-store" });
+        report(false);
+      } catch {
+        report(true);
+      }
+    };
+
+    const goneOffline = () => report(true);
+    const timer = setInterval(probe, PROBE_MS);
 
     window.addEventListener("offline", goneOffline);
-    window.addEventListener("online", backOnline);
+    window.addEventListener("online", probe);
+    document.addEventListener("visibilitychange", probe);
     return () => {
+      alive = false;
+      clearInterval(timer);
       window.removeEventListener("offline", goneOffline);
-      window.removeEventListener("online", backOnline);
+      window.removeEventListener("online", probe);
+      document.removeEventListener("visibilitychange", probe);
     };
   }, []);
 
